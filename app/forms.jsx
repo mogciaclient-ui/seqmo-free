@@ -112,7 +112,7 @@ export function Progress({ id, url, initialState, initialStep }) {
       </div> : <>
         <div className="split"><strong>いま {percent}%</strong><span>{progress.state === 'queued' ? '順番待ち' : progress.state === 'completed' ? '診断完了' : '確認中'}</span></div>
         <progress value={percent} max="100" aria-label="診断の進み具合" />
-        <p className="live-line" role="status">{progress.state === 'queued' ? 'ワーカーの実行を待っています。' : progressMessages[step]}</p>
+        <p className="live-line" role="status">{progress.state === 'queued' ? '診断の開始を準備しています。' : progressMessages[step]}</p>
         {cancelToken && ['queued', 'running'].includes(progress.state) && <button type="button" className="button small" disabled={cancelling} onClick={async () => {
           setCancelling(true);
           const data = await send(`scans/${id}/cancel`, { token: cancelToken });

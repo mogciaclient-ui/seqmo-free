@@ -2,7 +2,7 @@ import { startScanJob } from '../../../lib/cloud-jobs.mjs';
 import { fetchTraffic } from '../../../lib/traffic.mjs';
 import { NextResponse } from 'next/server';
 import { createHmac } from 'node:crypto';
-import { allowLogin, cancelScan, defaults, enqueue, getScan, reserveCounter, saveInterview, savePrivateTraffic, saveSettings, setConsultStatus, settings, submitConsultation } from '../../../lib/db.mjs';
+import { allowLogin, cancelScan, defaults, enqueue, failQueuedScan, getScan, reserveCounter, saveInterview, savePrivateTraffic, saveSettings, setConsultStatus, settings, submitConsultation } from '../../../lib/db.mjs';
 import { firebaseConfigured } from '../../../lib/firebase.mjs';
 import { staffCookie, sessionHours, isStaff, login, loginConfigured } from '../../../lib/auth.mjs';
 import { normalize } from '../../../lib/target.mjs';
@@ -104,7 +104,7 @@ async function post(request, { params }) {
     }
     const result = await enqueue(url.href, url.hostname.replace(/^www\./, ''), sourceOf(request), staff);
     if (result.cancelToken && process.env.SEQMO_CLOUD_RUN_JOB && !(await startScanJob())) {
-      console.warn('seQmo Cloud Run Jobsの起動に失敗しました。受付済みの診断はキューに残ります。');
+      await failQueuedScan(result.id, '診断を開始できませんでした。時間をおいて、もう一度診断してください。');
     }
     return respond(result.error ? { error: result.error } : { id: result.id, cancelToken: result.cancelToken }, result.status || 202);
   }
