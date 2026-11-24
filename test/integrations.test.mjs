@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { GoogleAuth } from 'google-auth-library';
 import { trafficConfiguration, fetchTraffic } from '../lib/traffic.mjs';
 import { executionUrl, startScanJob } from '../lib/cloud-jobs.mjs';
 import { researchTechnology } from '../lib/technology.mjs';
@@ -52,6 +53,34 @@ test('Cloud Run dispatch is confined to a configured job at the official API', a
     assert.equal(options.headers.Authorization, 'Bearer fixture');
     return json({});
   }, async () => 'fixture'), true);
+});
+
+test('Cloud Run authentication uses the job project without automatic project discovery', async (t) => {
+  t.mock.method(GoogleAuth.prototype, 'getAccessToken', async function () {
+    assert.equal(await this.getProjectId(), 'example-project');
+    return 'fixture';
+  });
+  assert.equal(await startScanJob('projects/example-project/locations/asia-northeast1/jobs/seqmo-worker', async () => json({})), true);
+});
+
+test('Cloud Run failures identify the failing stage without exposing credentials or response bodies', async () => {
+  const job = 'projects/example-project/locations/asia-northeast1/jobs/seqmo-worker';
+  const logs = [];
+  const log = (...args) => logs.push(args);
+  const authError = Object.assign(new Error('secret-token'), {
+    response: { status: 403, data: { error: 'secret-token' } }, code: 'secret-token',
+  });
+  assert.equal(await startScanJob(job, () => assert.fail(), async () => { throw authError; }, log), false);
+  assert.deepEqual(logs.at(-1)[1], { stage: 'authentication', status: 403, reason: 'exception' });
+  assert.equal(await startScanJob(job, async () => new Response('secret-token', { status: 403 }), async () => 'secret-token', log), false);
+  assert.deepEqual(logs.at(-1)[1], { stage: 'dispatch', status: 403 });
+  assert.equal(await startScanJob(job, async () => { throw new DOMException('secret-token', 'TimeoutError'); }, async () => 'fixture', log), false);
+  assert.deepEqual(logs.at(-1)[1], { stage: 'dispatch', reason: 'timeout' });
+  assert.equal(await startScanJob(job, () => assert.fail(), async () => null, log), false);
+  assert.deepEqual(logs.at(-1)[1], { stage: 'authentication', reason: 'missing_token' });
+  assert.equal(await startScanJob('invalid', () => assert.fail(), () => assert.fail(), log), false);
+  assert.deepEqual(logs.at(-1)[1], { stage: 'configuration' });
+  assert.doesNotMatch(JSON.stringify(logs), /secret-token/);
 });
 
 test('release research records only a newer published version and omits ambiguous candidates', async () => {
