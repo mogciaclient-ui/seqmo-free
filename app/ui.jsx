@@ -4,7 +4,7 @@ import Link from 'next/link';
 export function Header({ children }) {
   return <header className="site-header">
     <Link className="logo" href="/" aria-label="seQmo. トップ">
-      <Image src="/seqmo-logo.png" alt="" width={600} height={219} unoptimized />
+      <Image src="/seqmo-logo.png" alt="" width={1808} height={495} unoptimized />
     </Link>
     {children}
   </header>;

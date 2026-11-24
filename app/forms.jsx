@@ -39,8 +39,9 @@ export function StartForm() {
     <label htmlFor="target">診断するWebアプリ・業務ツールのURL</label>
     <div className="inline-form">
       <input id="target" name="url" inputMode="url" autoComplete="url" placeholder="https://app.example.co.jp" aria-invalid={Boolean(error)} aria-describedby={error ? 'target-error' : undefined} />
-      <button className="button pink" disabled={busy}>{busy ? '受付中…' : '診断する！'}</button>
+      <button className="button pink" disabled={busy}>{busy ? '受付中…' : <>診断する <span aria-hidden="true">→</span></>}</button>
     </div>
+    <p className="form-note">外から見える情報だけを確認します　サイトに負荷をかけたり、中に入ったりはしません</p>
     {error && <p className="error" id="target-error" role="alert">{error}</p>}
   </form>;
 }
