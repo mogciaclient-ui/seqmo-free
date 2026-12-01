@@ -1,23 +1,34 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { Header, Badge } from './ui';
+import { Header } from './ui';
+import { ReportIcon } from './report-icons';
 
-export default async function Home() {
+const checks = [
+  { number: '01', icon: 'shield', title: '通信と証明書', description: '通信が暗号化されているか、証明書が有効かを確認します。' },
+  { number: '02', icon: 'settings', title: '利用者を守る設定', description: '不正な画面や操作から利用者を守る設定を確認します。' },
+  { number: '03', icon: 'globe', title: 'ドメインの期限', description: 'サイトやメールのアドレスの更新期限を確認します。' },
+];
+
+export default function Home() {
   return <>
     <Header />
-    <main className="home wrap">
-      <section className="hero">
-        <p className="hero-eyebrow">FREE SECURITY CHECK</p>
-        <h1>システムの安全性と<br />維持・管理状況を確認</h1>
-        <p>技術診断とヒアリングで、現在のシステムの状態と今後の課題を確認します。<br className="desktop" /> 結果は、専門知識がなくても読める言葉でお届けします。</p>
-        <div className="actions"><Link className="button pink" href="/admin/companies">企業・システムを登録して診断する</Link><Link className="button" href="/admin">管理画面</Link></div>
+    <main className="home landing">
+      <section className="landing-intro" aria-labelledby="home-heading">
+        <div className="landing-copy">
+          <p className="landing-eyebrow"><span /> FREE SECURITY CHECK</p>
+          <h1 id="home-heading">システムの安全性と<br /><span>維持・管理状況を確認</span></h1>
+          <p className="landing-description">技術診断とヒアリングで、<br />システムの安全性と維持・管理状況を確認します。</p>
+          <p className="landing-caption">結果は、専門知識がなくても読める言葉でお届けします。</p>
+          <Link className="landing-primary" href="/admin/companies">企業・システムを登録して診断する<ReportIcon name="arrow" size={19} /></Link>
+        </div>
+        <div className="landing-visual"><Image src="/security-hero.png" alt="システムの安全性を確認するイメージ" width={1628} height={966} priority /></div>
       </section>
-      <section className="checks" aria-labelledby="checks-heading">
-      <h2 id="checks-heading">確認する項目</h2>
-      <div className="intro-grid">
-        <article className="card"><Badge tone="pink">01</Badge><h2>通信と証明書</h2><p>暗号化された通信か、証明書は有効か。</p></article>
-        <article className="card"><Badge tone="yellow">02</Badge><h2>ブラウザ側の守り</h2><p>ブラウザやCookieの保護が設定されているか。</p></article>
-        <article className="card"><Badge tone="mint">03</Badge><h2>ドメイン登録</h2><p>ドメイン登録の期限が近づいていないか。</p></article>
-      </div>
+      <section className="landing-checks" aria-labelledby="checks-heading">
+        <div className="landing-section-heading"><span>CHECK POINTS</span><h2 id="checks-heading">公開サイトから確認できること</h2></div>
+        <div className="landing-check-grid">{checks.map(check=><article key={check.number}>
+          <div className="landing-check-top"><ReportIcon name={check.icon} size={24} /><span>{check.number}</span></div>
+          <h3>{check.title}</h3><p>{check.description}</p>
+        </article>)}</div>
       </section>
     </main>
   </>;

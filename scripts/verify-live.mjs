@@ -64,8 +64,8 @@ try {
  phase('live result and PDF output');
  for(const path of [`/api/scans/${scanId}/ask`,`/api/scans/${scanId}/interview`,`/api/scans/${scanId}/consult`,`/api/admin/consult/${scanId}:${randomUUID()}`,`/api/admin/notifications/${scanId}:${randomUUID()}`,'/api/admin/notification-check'])assert.equal((await request(path,{})).status,404,`disabled endpoint ${path}`);
  assert.equal((await db.collection('seqmo_consultations').where('companyId','==',companyId).get()).size,0);
- const settings=await request('/admin?tab=settings');const settingsHtml=await settings.text();assert.equal(settings.status,200);assert.ok(!settingsHtml.includes('name="cacheMinutes"'));assert.ok(!settingsHtml.includes('name="questionLimit"'));
- const admin=await request('/admin');assert.equal(admin.status,200);assert.ok(!(await admin.text()).includes('tab=consult'));
+ const admin=await request('/admin');assert.equal(admin.status,404);
+ const companies=await request('/admin/companies');assert.equal(companies.status,200);assert.ok(!(await companies.text()).includes('管理ホーム'));
  await post(`/api/companies/${companyId}/manage`,{action:'archive'});
  assert.equal((await request('/api/scans',{systemId:system.id,mode:'hearing'})).status,409);
  await post(`/api/companies/${companyId}/manage`,{action:'delete',confirmName:`【動作確認・自動削除】${uid}`});
