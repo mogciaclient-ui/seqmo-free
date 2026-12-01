@@ -33,7 +33,7 @@ test('other text is bounded, validated and retained only while Other is selected
 test('all three Other fields survive registration, editing and assessment snapshots and are escaped in reports', async () => {
   const db=memoryFirestore();
   const company=await save(db,'companies',null,{name:'テスト企業',hearing:{securityMeasures:['UTM・ファイアウォール','その他'],itStaff:'外部委託',securityReview:'定期的に確認'},hearingOther:{securityMeasures:'端末監視サービス'}});
-  const input={companyId:company.id,name:'予約システム',url:'',hearing:{systemType:'その他',age:'1〜3年',information:['顧客情報','その他'],businessImpact:'大きく影響する',manager:'制作・開発会社',securityMaintenance:'定期的に実施',incidentSupport:'都度依頼可能'},hearingOther:{systemType:'<script>予約受付</script>',information:'設備の予約情報'}};
+  const input={companyId:company.id,name:'予約システム',url:'https://example.com/',hearing:{systemType:'その他',age:'1〜3年',information:['顧客情報','その他'],businessImpact:'大きく影響する',manager:'制作・開発会社',securityMaintenance:'定期的に実施',incidentSupport:'都度依頼可能'},hearingOther:{systemType:'<script>予約受付</script>',information:'設備の予約情報'}};
   const system=await save(db,'systems',null,input);
   assert.equal(system.purpose,'その他');
   assert.equal(system.hearingOther.information,'設備の予約情報');

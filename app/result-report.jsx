@@ -46,7 +46,7 @@ export function ResultReport({ scan }) {
       </section>
       {result.good.length > 0 && <section className="executive-section protections-section" id="report-protections"><div className="section-heading"><h2>確認できた対策 <span className="heading-count">{result.good.length}</span></h2></div><ul className="report-protections">{result.good.map(item=><li key={item}><ReportIcon name="check" size={19} /><span>{readableProtection(item)}</span></li>)}</ul></section>}
       <section className="executive-section report-detail-area" id="report-details">
-      {scan.assessment && <p className="report-history-link"><Link href={`/admin/companies/${scan.companyId}`}>企業・システム一覧と過去の診断を見る →</Link></p>}
+      {scan.assessment && <p className="report-history-link"><Link href={`/feerhearing/${scan.companyId}`}>ヒアリング内容を確認する →</Link></p>}
       {reportAppendixSections(assessmentSections(scan)).filter(section=>section.title !== '診断概要').map(section=><AssessmentSection key={section.title} section={section} />)}
       {scan.assessment && <details className="report-disclosure"><summary>担当者の補足所見を記録する</summary><StaffNote id={id} /></details>}
       {result.completion?.status === 'partial' && scan.assessment && <details className="report-disclosure"><summary>診断をやり直す</summary><RetryScan id={id} external={scan.assessment.mode === 'external'} /></details>}

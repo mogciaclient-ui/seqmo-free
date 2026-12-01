@@ -19,7 +19,7 @@ export default function Home() {
           <h1 id="home-heading">システムの安全性と<br /><span>維持・管理状況を確認</span></h1>
           <p className="landing-description">技術診断とヒアリングで、<br />システムの安全性と維持・管理状況を確認します。</p>
           <p className="landing-caption">結果は、専門知識がなくても読める言葉でお届けします。</p>
-          <Link className="landing-primary" href="/admin/companies">無料診断を開始する<ReportIcon name="arrow" size={19} /></Link>
+          <Link className="landing-primary" href="/feerhearing">無料診断を開始する<ReportIcon name="arrow" size={19} /></Link>
         </div>
         <div className="landing-visual"><Image src="/security-hero.png" alt="システムの安全性を確認するイメージ" width={1628} height={966} priority /></div>
       </section>

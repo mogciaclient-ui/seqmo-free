@@ -74,13 +74,13 @@ export function Progress({ id, url, initialState, initialStep, external = false,
   const percent = progress.state === 'completed' ? 100 : progress.state === 'queued' ? 0 : [10, 28, 53, 76, 92][step];
   return <div className="progress-grid">
     <section className="card progress-panel">
-      <span className="eyebrow">診断しているWebアプリ・業務ツール</span>
-      <h1>{url}</h1>
+      <span className="eyebrow">確認しているサイト</span>
+      <h2 className="progress-target">{url}</h2>
       {['failed', 'cancelled','timed_out'].includes(progress.state) ? <div className="failure" role="alert">
         <p>{progress.state === 'cancelled' ? '診断を中止しました。' : progress.error || (progress.state === 'timed_out' ? '診断の実行時間を超えました。' : '診断を完了できませんでした。')}</p>
-        {canRetry && progress.state !== 'cancelled' ? <RetryScan id={id} external={external} /> : <a className="button pink" href="/admin/companies">企業・システム一覧へ戻る</a>}
+        {canRetry && progress.state !== 'cancelled' ? <RetryScan id={id} external={external} /> : <a className="button pink" href="/feerhearing">診断の入力画面へ戻る</a>}
       </div> : <>
-        <div className="split"><strong>いま {percent}%</strong><span>{progress.state === 'queued' ? '順番待ち' : progress.state === 'completed' ? '診断完了' : '確認中'}</span></div>
+        <div className="split"><strong>進捗の目安 <span className="progress-percent">{percent}<small>%</small></span></strong><span>{progress.state === 'queued' ? '順番待ち' : progress.state === 'completed' ? '診断完了' : '確認中'}</span></div>
         <progress value={percent} max="100" aria-label="診断の進み具合" />
         <p className="live-line" role="status">{progress.state === 'queued' ? '診断の開始を準備しています。' : progressMessages[step]}</p>
         {cancelToken && ['queued', 'running'].includes(progress.state) && <button type="button" className="button small" disabled={cancelling} onClick={async () => {
@@ -103,9 +103,9 @@ export function Progress({ id, url, initialState, initialStep, external = false,
       </>}
     </section>
     <aside className="progress-aside">
-      <section className="card"><h2>ここまでの途中経過</h2>
-        <div className="split"><span className="badge mint">良い点</span><strong>{progress.good || 0}</strong></div>
-        <div className="split"><span className="badge yellow">気になる点</span><strong>{progress.issues || 0}</strong></div>
+      <section className="card"><h2>ここまでの確認結果</h2>
+        <div className="split"><span>確認できた対策</span><strong>{progress.good ?? '—'}</strong></div>
+        <div className="split"><span>改善が必要な項目</span><strong>{progress.issues ?? '—'}</strong></div>
       </section>
       <p className="card no-shadow">外から見える公開設定を確認しています。フォームの送信やログインの操作は行いません。</p>
     </aside>
