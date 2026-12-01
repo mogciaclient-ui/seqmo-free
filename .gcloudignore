@@ -5,3 +5,7 @@ node_modules/
 .next/
 .data/
 *.tsbuildinfo
+
+.vercel/
+output/
+.cache/

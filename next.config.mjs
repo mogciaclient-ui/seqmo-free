@@ -1,4 +1,6 @@
 export default {
+  outputFileTracingRoot: import.meta.dirname,
+  turbopack: { root: import.meta.dirname },
   serverExternalPackages: ['firebase-admin', 'playwright', 'playwright-core', '@sparticuz/chromium'],
   outputFileTracingIncludes: {
     '/api/\\[...action\\]': [

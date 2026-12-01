@@ -4,3 +4,8 @@ node_modules/
 .env*
 next-env.d.ts
 *.tsbuildinfo
+
+output/pdf/
+
+.vercel/
+.vercel

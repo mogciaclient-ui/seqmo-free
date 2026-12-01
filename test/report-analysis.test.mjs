@@ -50,3 +50,54 @@ test('analysis saves links from the data source and rejects invented evidence or
   assert.equal(bad.status, 'unavailable');
   assert.equal(bad.sources.length, 1);
 });
+
+test('analysis records safe failure reasons instead of swallowing unrelated failures', async () => {
+  const base={config,reserve:async()=>true,releases:async()=>[],lookup:async()=>({advisories:[],lookups:[],omitted:0})};
+  const cases=[
+    [{config:null},'not_configured','configuration'],
+    [{reserve:async()=>false},'limit_reached','quota'],
+    [{reserve:async()=>{throw Error('PRIVATE_CREDENTIAL');}},'quota_unavailable','quota'],
+    [{request:async()=>new Response('PRIVATE_CREDENTIAL',{status:401})},'http_error','request'],
+    [{request:async()=>{throw Error('PRIVATE_CREDENTIAL');}},'network_error','request'],
+    [{request:async()=>Response.json({choices:[{finish_reason:'length',message:{content:'{}'}}]})},'output_limit','response'],
+    [{request:async()=>Response.json({choices:[{finish_reason:'stop',message:{content:'invalid'}}]})},'invalid_json','response'],
+    [{request:async()=>Response.json({choices:[{finish_reason:'stop',message:{content:'{}'}}]})},'invalid_evidence','response'],
+  ];
+  for(const [override,reason,stage] of cases) {
+    const analysis=await analyzeReport(result,{...base,...override});
+    assert.equal(analysis.status,'unavailable');
+    assert.equal(analysis.failure.reason,reason);assert.equal(analysis.failure.stage,stage);
+    assert.ok(!JSON.stringify(analysis).includes('PRIVATE_CREDENTIAL'));
+  }
+});
+
+test('AI still analyzes direct findings when an optional public-information lookup fails', async () => {
+ const output={overview:[{text:'保護設定に改善の余地があります。',evidenceIds:['headers'],sourceIds:[]}],risks:[],relationships:[],improvements:[]};
+ let captured;
+ const analysis=await analyzeReport(result,{config,reserve:async()=>true,releases:async()=>{throw Error('lookup failed');},lookup:async()=>({advisories:[],lookups:[],omitted:0}),request:async(url,options)=>{
+   captured=JSON.parse(options.body);
+   return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(output)}}]});
+ }});
+ assert.equal(analysis.status,'ready');
+ assert.deepEqual(captured.response_format.json_schema.schema.required,['findings']);
+ assert.ok(analysis.evidence.some(row=>row.id==='headers'));
+});
+
+test('abort during quota checking prevents a late OpenAI request', async()=>{
+ const controller=new AbortController();let called=false;
+ const analysis=await analyzeReport(result,{config,signal:controller.signal,reserve:async()=>{controller.abort();return true;},releases:async()=>[],lookup:async()=>({advisories:[],lookups:[],omitted:0}),request:async()=>{called=true;throw Error('must not call');}});
+ assert.equal(called,false);assert.equal(analysis.failure.reason,'aborted');
+});
+
+test('schema constrains real evidence IDs and one invalid answer is repaired within two reserved requests',async()=>{
+ let calls=0,reservations=0;
+ const valid={findings:[{issueId:'headers',text:'保護設定に改善の余地があります。',action:'設定を確認してください。',evidenceIds:['headers'],sourceIds:[]},{issueId:'support-ended-nginx',text:'修正を受けられない可能性があります。',action:'更新できるか担当者に確認してください。',evidenceIds:['support-ended-nginx'],sourceIds:[]}]};
+ const analysis=await analyzeReport(result,{config,reserve:async()=>{reservations++;return true;},releases:async()=>[],lookup:async()=>({advisories:[],lookups:[],omitted:0}),request:async(url,options)=>{
+   calls++;const input=JSON.parse(options.body);const properties=input.response_format.json_schema.schema.properties;
+   const branch=properties.findings.items.anyOf.find(row=>row.properties.issueId.enum.includes('headers'));
+   assert.ok(branch.properties.evidenceIds.items.enum.includes('headers'));
+   assert.equal(branch.properties.sourceIds.maxItems,0);
+   return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(calls===1?{findings:[{...valid.findings[0],evidenceIds:['invented']},valid.findings[1]]}:valid)}}]});
+ }});
+ assert.equal(analysis.status,'ready');assert.equal(analysis.attempts,2);assert.equal(calls,2);assert.equal(reservations,2);
+});

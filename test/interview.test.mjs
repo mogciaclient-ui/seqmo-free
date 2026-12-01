@@ -1,13 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { interviewContext, interviewNextStep, parseInterview } from '../lib/interview.mjs';
-
-test('the five staff interview questions accept preset answers and expose only approved labels', () => {
-  const answers = parseInterview({ purpose: 'internal', builder: 'vendor', maintenance: 'none', data: 'yes', concerns: ['spoofing', 'spoofing'], additional: 'private' });
-  assert.equal(interviewContext(answers).length, 5);
-  assert.deepEqual(answers.concerns, ['spoofing']);
-  assert.match(interviewNextStep(answers), /制作会社の窓口.*個人情報/);
-  assert.doesNotMatch(JSON.stringify(answers), /private/);
-  assert.equal(parseInterview({ concerns: ['unknown', 'spam'] }), null);
-  assert.equal(parseInterview({ builder: 'random input' }), null);
+import {interviewContext} from '../lib/interview.mjs';
+test('historical answers decode without mutation or forwarding unknown fields',()=>{
+ const original={purpose:'internal',builder:'vendor',maintenance:'none',data:'yes',concerns:['spoofing'],additional:'private'};
+ const copy=structuredClone(original),rows=interviewContext(original);
+ assert.equal(rows.length,5);assert.ok(rows.some(row=>row.value==='制作会社'));
+ assert.doesNotMatch(JSON.stringify(rows),/private/);assert.deepEqual(original,copy);
+ assert.deepEqual(interviewContext({builder:'unknown-value'}),[]);assert.deepEqual(interviewContext(null),[]);
 });

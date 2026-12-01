@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // This app accesses data only through its staff-authorized server APIs.
+    // Admin SDK access uses IAM and is not granted by these client rules.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

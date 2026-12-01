@@ -10,5 +10,5 @@ export default async function ScanPage({ params }) {
   const scan = await getScan(id);
   if (!scan) notFound();
   if (scan.state === 'completed') redirect(`/scan/${id}/result`);
-  return <><Header /><main className="wrap"><Progress id={id} url={scan.url} initialState={scan.state} initialStep={scan.step} /></main></>;
+  return <><Header /><main className="wrap"><Progress id={id} url={scan.url} initialState={scan.state} initialStep={scan.step} canRetry={Boolean(scan.assessment)} external={scan.assessment?.mode === 'external'} /></main></>;
 }

@@ -17,10 +17,3 @@ export function Badge({ children, tone = 'neutral' }) {
 export function Back({ href, children = '診断結果にもどる' }) {
   return <Link className="button small" href={href}>← {children}</Link>;
 }
-
-export function ReportActions({ id }) {
-  return <div className="actions">
-    <Link className="button pink" href={`/scan/${id}/consult?kind=diagnosis`}>詳細診断を申し込む</Link>
-    <Link className="button" href={`/scan/${id}/consult?kind=rebuild`}>建て替えの相談をする</Link>
-  </div>;
-}

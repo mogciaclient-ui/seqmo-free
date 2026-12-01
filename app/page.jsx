@@ -1,15 +1,15 @@
+import Link from 'next/link';
 import { Header, Badge } from './ui';
-import { StartForm } from './forms';
 
-export default function Home() {
+export default async function Home() {
   return <>
     <Header />
     <main className="home wrap">
       <section className="hero">
         <p className="hero-eyebrow">FREE SECURITY CHECK</p>
-        <h1>Webサイトのセキュリティを<br />無料で確認</h1>
-        <p>WebサイトやWebアプリのURLを入れると、外から見える通信や保護設定を確認できます。<br className="desktop" /> 結果は、専門知識がなくても読める言葉でお届けします。</p>
-        <StartForm />
+        <h1>システムの安全性と<br />維持・管理状況を確認</h1>
+        <p>技術診断とヒアリングで、現在のシステムの状態と今後の課題を確認します。<br className="desktop" /> 結果は、専門知識がなくても読める言葉でお届けします。</p>
+        <div className="actions"><Link className="button pink" href="/admin/companies">企業・システムを登録して診断する</Link><Link className="button" href="/admin">管理画面</Link></div>
       </section>
       <section className="checks" aria-labelledby="checks-heading">
       <h2 id="checks-heading">確認する項目</h2>

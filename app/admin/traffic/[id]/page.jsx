@@ -1,6 +1,4 @@
-import { cookies } from 'next/headers';
-import { notFound, redirect } from 'next/navigation';
-import { staffCookie, isStaff } from '../../../../lib/auth.mjs';
+import { notFound } from 'next/navigation';
 import { getScan } from '../../../../lib/db.mjs';
 import { trafficConfiguration, trafficSources } from '../../../../lib/traffic.mjs';
 import { Header, Back } from '../../../ui';
@@ -9,7 +7,6 @@ import { TrafficImport } from '../../../forms';
 export const dynamic = 'force-dynamic';
 
 export default async function PrivateTraffic({ params }) {
-  if (!(await isStaff((await cookies()).get(staffCookie)?.value))) redirect('/login');
   const { id } = await params;
   const scan = await getScan(id);
   if (scan?.state !== 'completed') notFound();

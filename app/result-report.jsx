@@ -1,140 +1,57 @@
-import { diagnoseDate, expiryLabel, findingImpact, guarantee, lifecycleLabels, missingHeaderChecks, protectionBenefit, reportAiUse, serviceCounts, severity, technologyConfidence, technologyLifecycle, visibleLimitations } from '../lib/report.mjs';
+import { readableFinding, readableEvidence, readableProtection } from '../lib/report-copy.mjs';
+import { findingContext } from '../lib/finding-context.mjs';
+import { RetryScan } from './forms';
+import { ExecutiveSummary } from './executive-summary';
+import { executiveReport, reportAppendixSections } from '../lib/executive-report.mjs';
+import { ReportIcon } from './report-icons';
+import Link from 'next/link';
+import { assessmentSections } from '../lib/assessment.mjs';
+import { StaffNote } from './assessment-forms';
+import { diagnoseDate, findingImpact, guarantee, missingHeaderChecks, reportAiUse, severity } from '../lib/report.mjs';
 import { Header, Badge } from './ui';
-import { ReportAnalysis } from './report-analysis';
-import { reputationSummary } from '../lib/reputation.mjs';
-import { gradeLabels, scoreBreakdown, serviceLabels } from '../lib/grading.mjs';
 
-const scoreTones = { '危険': 'pink', '注意': 'yellow', '安全': 'mint', '判定保留': 'neutral' };
+
+function AssessmentSection({ section }) {
+  return <details className="report-disclosure"><summary>{section.title}<span>{section.lines.length}項目</span></summary><ul>{section.lines.map((line,index)=><li key={index}>{line}</li>)}</ul></details>;
+}
 const issueTones = { critical: 'pink', high: 'pink', medium: 'yellow', low: 'yellow', info: 'neutral' };
 
-function IssueRow({ issue, aiSelected }) {
-  const tone = issueTones[issue.level];
-  const checks = missingHeaderChecks(issue);
-  return <article id={`issue-${issue.id}`} className={`finding ${tone}-tint`}>
-    <div className="finding-heading">
-      <Badge tone={tone}>{severity[issue.level]}</Badge>
-      <strong>{checks.length ? `公開ページの応答に保護設定が${checks.length}件見つかりませんでした` : issue.title}</strong>
-      <Badge>確度　{issue.confidence}</Badge>
-      {aiSelected && <Badge tone="yellow">AIが先に見る候補に選定</Badge>}
-    </div>
-    {checks.length ? <ul className="setting-findings">{checks.map(({ name, title, risk }) =>
-      <li key={name}><strong>{title}</strong><p>{risk}</p></li>)}</ul> : <>
-      <p>{findingImpact(issue)}</p><p className="small-text"><strong>根拠</strong>　{issue.evidence}</p>
-    </>}
+function IssueRow({ issue, result, number }) {
+  const context=findingContext(result,issue),checks=missingHeaderChecks(issue),tone=issueTones[issue.level];
+  const impact=checks.length ? <ul className="setting-impact">{checks.map(({name,title,risk})=><li key={name}><strong>{title}：</strong>{risk}</li>)}</ul> : context.note && !context.sources.length ? context.note : findingImpact(issue);
+  return <article id={`issue-${issue.id}`} className="finding executive-finding report-card">
+    <div className="finding-heading"><span className="finding-number">{number}</span><strong>{checks.length ? `利用者を守る設定が${checks.length}件見つかりません` : readableFinding(issue).title}</strong><Badge tone={tone}>{severity[issue.level]}</Badge><span className="finding-confidence">{issue.confidence || '確度未確認'}</span></div>
+    <dl className="finding-rows"><div><dt>必要な対応</dt><dd>{context.action}</dd></div><div><dt>影響</dt><dd>{impact}</dd></div><div><dt>検出根拠</dt><dd>{readableEvidence(issue)}</dd></div></dl>
+    {context.sources.length > 0 && <aside className="finding-supplement"><div><strong>公式情報を踏まえた補足</strong><p>{context.note}</p></div><div><strong>関連する公式情報</strong><ul>{context.sources.map(source=><li key={source.id}>{source.published} <a href={source.url}>{source.title}</a></li>)}</ul></div></aside>}
   </article>;
 }
 
 export function ResultReport({ scan }) {
   const { id, result } = scan;
-  const limitations = visibleLimitations(result.limitations);
-  const breakdown = scan.config && result.score != null ? scoreBreakdown(result.issues, scan.config) : null;
-  const formatPoints = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 2 }).format;
-  const grades = result.categoryGrades || result.categories || [];
+  const view = executiveReport(scan);
+  const subject = scan.assessment?.company.name || scan.host || scan.url || 'システム診断';
   return <>
     <Header><a className="button small" href={`/api/scans/${id}/pdf`}>PDFで保存</a></Header>
-    <main className="wrap result">
-      <div className="report-heading">
-        <p className="eyebrow">SECURITY CHECK REPORT</p>
-        <h1>セキュリティ診断結果</h1>
-        <p className="report-url">{scan.url}</p>
-        <p className="date"><Badge>{diagnoseDate(result.date)}時点</Badge></p>
-      </div>
-      <section className="card result-section score-panel">
-        <h2>診断スコア</h2>
-        {result.score != null
-          ? <div className="score"><strong>{result.score}</strong> / 100 <Badge tone={scoreTones[result.signal]}>{result.signal === '安全' ? '確認範囲で重大な指摘なし' : result.signal}</Badge></div>
-          : <p>判定保留</p>}
-        {breakdown && breakdown.score === result.score && <div className="score-breakdown">
-          <h3>減点の内訳</h3>
-          {breakdown.total > 0 ? <ul>{breakdown.deductions.filter(({ points }) => points > 0).map(({ id, title, base, weight, points }) =>
-            <li key={id}>{title} <strong>−{formatPoints(points)}点</strong>{weight < 1 && <span className="small-text">（{base}点 × 確度による係数 {formatPoints(weight)}）</span>}</li>)}</ul>
-            : <p>指摘による減点はありません。</p>}
-          <p className="small-text">100点 − {formatPoints(breakdown.total)}点 ＝ {formatPoints(breakdown.raw)}点
-            {breakdown.raw !== breakdown.rounded && <>（四捨五入で{breakdown.rounded}点）</>}
-            {breakdown.rounded > breakdown.cap && <>、確定した重大な指摘による上限を適用して{breakdown.cap}点</>}
-            {breakdown.rounded < 0 && <>、下限を適用して0点</>}
-          </p>
-        </div>}
-        {Number.isFinite(result.coveragePercent) && <p>判定できた分野の割合：{result.coveragePercent}%</p>}
-        {grades.length > 0 && <div className="grade-grid">{grades.map(({ key, label, grade }) =>
-          <div key={key} className={`grade-tile grade-${grade}`}>
-            <strong>{label}</strong><span>{gradeLabels[grade]}</span>
-          </div>)}</div>}
-        <p className="small-text score-scope">{guarantee} ログイン後の画面、APIのアクセス制御、プログラムの中身、アクセスログは診断範囲外です。</p>
+    <main className="wrap result executive-report">
+      <header className="report-document-heading">
+        <div className="report-subject"><p className="report-kicker">システム診断レポート</p><div className="report-subject-line"><h1>{subject}</h1>{scan.assessment?.system.name && <span>{scan.assessment.system.name}</span>}</div><div className="report-metadata">{scan.url && <a href={scan.url}>{scan.url}</a>}<span>診断日：{diagnoseDate(result.date)}</span></div></div>
+
+      </header>
+      <ExecutiveSummary scan={scan} />
+      <nav className="report-nav" aria-label="診断結果の項目"><a href="#report-findings">改善が必要な項目</a>{result.good.length > 0 && <a href="#report-protections">確認できた対策</a>}</nav>
+      <section className="executive-section findings-section" id="report-findings"><div className="section-heading"><div><p className="report-kicker">TECHNICAL FINDINGS</p><h2>改善が必要な項目 <span className="heading-count">{result.issues.length}</span></h2></div><span className="section-caption">確認できた事実と可能性を区別</span></div>
+        {view.findings.map((issue,index)=><IssueRow key={issue.id} issue={issue} result={result} number={index+1} />)}
+        {!result.issues.length && <p>{result.coverage ? '今回の確認範囲では指摘はありませんでした。' : '技術的な安全性は未確認です。未確認は「問題なし」を意味しません。'}</p>}
+
       </section>
-      <ReportAnalysis analysis={result.analysis} />
-      <section className="card result-section">
-        <h2>見つかったリスク（{result.issues.length}件）</h2>
-        {result.issues.slice(0, 3).map((issue) => <IssueRow key={issue.id} issue={issue} aiSelected={result.summaryReference === issue.id} />)}
-        {!result.issues.length && <p>{result.coverage ? '確認できた範囲では指摘はありませんでした。' : '公開ページを十分に確認できませんでした。確認できなかった項目は下に記載しています。'}</p>}
-        {result.issues.length > 3 && <details className="more-issues"><summary>ほかの気になる点 {result.issues.length - 3}件をすべて見る</summary>
-          {result.issues.slice(3).map((issue) => <IssueRow key={issue.id} issue={issue} aiSelected={result.summaryReference === issue.id} />)}
-        </details>}
+      {result.good.length > 0 && <section className="executive-section protections-section" id="report-protections"><div className="section-heading"><h2>確認できた対策 <span className="heading-count">{result.good.length}</span></h2></div><ul className="report-protections">{result.good.map(item=><li key={item}><ReportIcon name="check" size={19} /><span>{readableProtection(item)}</span></li>)}</ul></section>}
+      <section className="executive-section report-detail-area" id="report-details">
+      {scan.assessment && <p className="report-history-link"><Link href={`/admin/companies/${scan.companyId}`}>企業・システム一覧と過去の診断を見る →</Link></p>}
+      {reportAppendixSections(assessmentSections(scan)).filter(section=>section.title !== '診断概要').map(section=><AssessmentSection key={section.title} section={section} />)}
+      {scan.assessment && <details className="report-disclosure"><summary>担当者の補足所見を記録する</summary><StaffNote id={id} /></details>}
+      {result.completion?.status === 'partial' && scan.assessment && <details className="report-disclosure"><summary>診断をやり直す</summary><RetryScan id={id} external={scan.assessment.mode === 'external'} /></details>}
+      <p className="small-text">{guarantee}</p>{result.analysis?.status === 'ready' && <p className="small-text">{reportAiUse}</p>}
       </section>
-      <section className="card result-section">
-        <h2>確認できた良い点（{result.good.length}件）</h2>
-        {result.good.map((item) => {
-          const benefit = protectionBenefit(item);
-          return <article className="finding mint-tint good-item" key={item}>
-            <strong>{item}</strong>
-            {benefit && <p>{benefit}</p>}
-          </article>;
-        })}
-        {!result.good.length && <p>確認できた項目はありません。</p>}
-      </section>
-      {Array.isArray(result.thirdParties) && <section className="card result-section">
-        <h2>このサイトの中身</h2>
-        <div className="report-evidence">
-          <div><h3>使っている技術</h3>
-            {result.techs?.length ? <>
-              <ul className="technology-list">{result.techs.map((entry) => <li key={`${entry.name}:${entry.version || ''}`}>
-                <strong>{entry.name} {entry.version || '版は不明'}</strong>
-                <p className="small-text">{entry.category} ／ 確度　{technologyConfidence[entry.confidence]}</p>
-                <Badge tone={entry.eol?.status === 'ended' ? 'pink' : entry.eol?.status === 'ending_soon' ? 'yellow' : entry.eol ? 'mint' : 'neutral'}>
-                  {lifecycleLabels[entry.eol?.status] || (entry.category === '配信サービス' ? '版別サポートの照合対象外' : 'サポート状況不明')}
-                </Badge>
-                {technologyLifecycle(entry, result.date).map((item) => <p className="small-text" key={item}>{item}</p>)}
-                <p className="small-text">根拠　{entry.evidence.join('、')}</p>
-                {entry.eol?.source && <a className="small-text" href={entry.eol.source}>サポート情報の出典</a>}
-              </li>)}</ul>
-              <p className="small-text">公開ページに明示された情報からの推定です。運用中の正確な構成と保守契約は担当者に確認してください。</p>
-            </> : <p>公開ページの明示情報から技術名・版は確認できませんでした。</p>}
-          </div>
-          <div><h3>つながっている外部サービス</h3>
-            <p><strong className="service-count">{result.thirdParties.length}</strong> 件の参照先</p>
-            {result.thirdParties.length > 0 && <>
-              <p>{serviceCounts(result.thirdParties).map(([kind, count]) => `${serviceLabels[kind]} ${count}件`).join(' ／ ')}</p>
-              <ul>{result.thirdParties.map(({ service, kind }) => <li key={service}>{service}（{serviceLabels[kind]}）</li>)}</ul>
-            </>}
-            <p className="small-text">根拠は公開ページのHTMLです（参照の記載は確定）。実際の通信と同意前の動作は未確認です。</p>
-          </div>
-          {result.reputation && <div><h3>危険サイト登録</h3>
-            <p>{reputationSummary(result.reputation)}</p>
-            {result.reputation.status === 'no_match' && <p className="small-text">照合対象は入力されたURLです。</p>}
-          </div>}
-          <div><h3>期限</h3><ul>{result.expiries.map((expiry) =>
-            <li key={expiry.kind}>{expiry.kind === 'certificate' ? '証明書' : 'ドメイン'}　{expiryLabel(expiry)}</li>)}</ul></div>
-        </div>
-      </section>}
-      {grades.some(({ key }) => key === 'traffic') && <section className="card result-section">
-        <h2>アクセス元の分析</h2><p>アクセスログを連携すると、Webサイトへのアクセス元の国や不審な通信を確認できます。</p>
-        <p className="small-text">今回の診断ではアクセスログ未連携です。</p>
-      </section>}
-      {result.research?.entries?.length > 0 && <section className="card result-section">
-        <h2>公開リリースの追加調査</h2>
-        <p>公開資料に掲載された版です。利用中の版は、診断時に確認した情報をもとにしています。</p>
-        <ul className="setting-findings">{result.research.entries.map((entry) => <li key={entry.id}>
-          {result.research.priority === entry.id && <Badge tone="yellow">AIが選んだ確認候補</Badge>}
-          <strong>{entry.name}　検出した版 {entry.observedVersion} ／ 公開資料の最新版 {entry.latestVersion}</strong>
-          <p className="small-text">公開日 {entry.releaseDate} ／ 照合日 {diagnoseDate(entry.checkedAt)} ／ 検出版の確度 {technologyConfidence[entry.confidence]}</p>
-          <a href={entry.source}>出典</a>
-        </li>)}</ul>
-      </section>}
-      {limitations.length > 0 && <section className="card result-section">
-        <h2>確認できなかったこと</h2>
-        <ul>{limitations.map((item) => <li key={item}>{item}</li>)}</ul>
-      </section>}
-      <p className="small-text">{reportAiUse}</p>
     </main>
   </>;
 }

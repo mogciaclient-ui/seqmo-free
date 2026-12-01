@@ -1,0 +1,692 @@
+{
+  "id": "11111111-1111-4111-8111-111111111111",
+  "companyId": "22222222-2222-4222-8222-222222222222",
+  "url": "https://orders.example.com/（サンプル）",
+  "assessment": {
+    "company": {
+      "name": "株式会社みらい商事（架空）",
+      "industry": "卸売業"
+    },
+    "system": {
+      "name": "受発注・在庫管理システム",
+      "purpose": "受発注管理",
+      "usageType": "オーダーメイドの業務システム",
+      "introduced": "2018年4月",
+      "users": "35名",
+      "importance": "高",
+      "information": [
+        "顧客情報",
+        "取引情報",
+        "請求情報"
+      ]
+    },
+    "companyHearing": {
+      "firewall": "はい",
+      "antivirus": "はい",
+      "administrator": "兼任",
+      "regularReview": "いいえ",
+      "incidentContact": "はい",
+      "securityRecords": "はい"
+    },
+    "systemHearing": {
+      "age": "5〜10年",
+      "impact": "大きな影響",
+      "futureUse": "はい",
+      "environment": "クラウドサービス",
+      "services": [
+        "AWS",
+        "Cloudflare"
+      ],
+      "contractor": "自社",
+      "serverManager": "外部の会社",
+      "consoleAccess": "できる",
+      "mailDependency": "別々のサーバー・サービス",
+      "runtimeUpdates": "管理事業者に任せている",
+      "maintenance": "あり",
+      "canFix": "できる",
+      "lastUpdate": "1年以上前",
+      "securityUpdates": "いいえ",
+      "canUpgrade": "はい",
+      "supportAwareness": "はい",
+      "pastAssessment": "はい",
+      "backup": "はい",
+      "restore": "いいえ",
+      "export": "はい",
+      "incidentContact": "はい",
+      "activityLogs": "はい",
+      "records": "はい",
+      "concerns": [
+        "動作が遅い",
+        "Excelや紙で業務を補っている"
+      ]
+    },
+    "respondent": "情報管理担当者（サンプル）",
+    "answeredAt": 1795829400000,
+    "companyRespondent": "総務責任者（サンプル）",
+    "companyAnsweredAt": 1795829400000,
+    "mode": "external"
+  },
+  "result": {
+    "categoryGrades": [
+      {
+        "key": "entrance",
+        "label": "HTMLの自動転送",
+        "grade": "good",
+        "issueIds": [],
+        "checkedCount": 1,
+        "uncheckedCount": 0
+      },
+      {
+        "key": "technology",
+        "label": "技術",
+        "grade": "good",
+        "issueIds": [],
+        "checkedCount": 1,
+        "uncheckedCount": 0
+      },
+      {
+        "key": "vulnerability",
+        "label": "検出した技術のサポート状況",
+        "grade": "good",
+        "issueIds": [],
+        "checkedCount": 1,
+        "uncheckedCount": 0
+      },
+      {
+        "key": "transport",
+        "label": "HTTPS接続・証明書",
+        "grade": "caution",
+        "issueIds": [
+          "legacy-tls"
+        ],
+        "checkedCount": 1,
+        "uncheckedCount": 0
+      },
+      {
+        "key": "settings",
+        "label": "セキュリティ設定",
+        "grade": "caution",
+        "issueIds": [
+          "csp-sample"
+        ],
+        "checkedCount": 1,
+        "uncheckedCount": 0
+      },
+      {
+        "key": "frontend",
+        "label": "HTMLの参照・フォーム",
+        "grade": "caution",
+        "issueIds": [
+          "mixed-media"
+        ],
+        "checkedCount": 1,
+        "uncheckedCount": 0
+      },
+      {
+        "key": "domain",
+        "label": "ドメイン",
+        "grade": "good",
+        "issueIds": [],
+        "checkedCount": 1,
+        "uncheckedCount": 0
+      },
+      {
+        "key": "thirdParty",
+        "label": "外部サービス",
+        "grade": "good",
+        "issueIds": [],
+        "checkedCount": 1,
+        "uncheckedCount": 0
+      },
+      {
+        "key": "trust",
+        "label": "危険サイト登録",
+        "grade": "good",
+        "issueIds": [],
+        "checkedCount": 1,
+        "uncheckedCount": 0
+      }
+    ],
+    "coveragePercent": 100,
+    "score": 75,
+    "signal": "注意",
+    "date": "2026-11-28T01:30:00.000Z",
+    "issues": [
+      {
+        "id": "legacy-tls",
+        "title": "旧式の通信方式（TLS 1.0）でも接続できます",
+        "what": "旧式の通信方式（TLS 1.0）でも接続できます",
+        "category": "通信",
+        "level": "medium",
+        "confidence": "確定",
+        "impact": "古い通信方式が残っており、利用環境によっては通信の保護が弱くなる可能性があります。",
+        "fix": "利用端末への影響を確認したうえで、サーバー側の最小TLSバージョンを見直してください。",
+        "evidence": "サンプル：TLS 1.0を指定した接続が成立。"
+      },
+      {
+        "id": "csp-sample",
+        "title": "不正なスクリプトの実行を制限する設定がありません",
+        "what": "不正なスクリプトの実行を制限する設定がありません",
+        "category": "ブラウザ側の守り",
+        "level": "medium",
+        "confidence": "確定",
+        "impact": "万一ページに不正なコードが入り込んだ場合、ブラウザ側で実行を制限する防御が一つ少ない状態です。",
+        "fix": "使用している外部サービスを整理し、CSPをレポート専用モードで検証してください。",
+        "evidence": "サンプル：対象ページのHTTP応答にContent-Security-Policyの指定なし。"
+      },
+      {
+        "id": "mixed-media",
+        "title": "一部の画像を暗号化されていない通信で参照しています",
+        "what": "一部の画像を暗号化されていない通信で参照しています",
+        "category": "ブラウザ側の守り",
+        "level": "low",
+        "confidence": "可能性が高い",
+        "impact": "ブラウザの保護により画像が表示されず、利用者の操作に影響することがあります。",
+        "fix": "画像の配信先がHTTPSに対応しているか確認し、参照先を統一してください。",
+        "evidence": "サンプル：取得したHTMLにHTTP画像参照を2件検出。参照先への通信は未実施。"
+      }
+    ],
+    "scoringIssues": [
+      {
+        "id": "legacy-tls",
+        "title": "旧式の通信方式（TLS 1.0）でも接続できます",
+        "what": "旧式の通信方式（TLS 1.0）でも接続できます",
+        "category": "通信",
+        "level": "medium",
+        "confidence": "確定",
+        "impact": "古い通信方式が残っており、利用環境によっては通信の保護が弱くなる可能性があります。",
+        "fix": "利用端末への影響を確認したうえで、サーバー側の最小TLSバージョンを見直してください。",
+        "evidence": "サンプル：TLS 1.0を指定した接続が成立。"
+      },
+      {
+        "id": "csp-sample",
+        "title": "不正なスクリプトの実行を制限する設定がありません",
+        "what": "不正なスクリプトの実行を制限する設定がありません",
+        "category": "ブラウザ側の守り",
+        "level": "medium",
+        "confidence": "確定",
+        "impact": "万一ページに不正なコードが入り込んだ場合、ブラウザ側で実行を制限する防御が一つ少ない状態です。",
+        "fix": "使用している外部サービスを整理し、CSPをレポート専用モードで検証してください。",
+        "evidence": "サンプル：対象ページのHTTP応答にContent-Security-Policyの指定なし。"
+      },
+      {
+        "id": "mixed-media",
+        "title": "一部の画像を暗号化されていない通信で参照しています",
+        "what": "一部の画像を暗号化されていない通信で参照しています",
+        "category": "ブラウザ側の守り",
+        "level": "low",
+        "confidence": "可能性が高い",
+        "impact": "ブラウザの保護により画像が表示されず、利用者の操作に影響することがあります。",
+        "fix": "画像の配信先がHTTPSに対応しているか確認し、参照先を統一してください。",
+        "evidence": "サンプル：取得したHTMLにHTTP画像参照を2件検出。参照先への通信は未実施。"
+      }
+    ],
+    "coverage": true,
+    "ruleVersion": "seqmo-free-2.0",
+    "summary": "通信・保護設定と更新運用に改善余地があります。現行の保守体制を活用した見直しを推奨します。",
+    "limitations": [
+      "ログイン後の権限設定と、バックアップからの実際の復旧は未検証です。"
+    ],
+    "good": [
+      "HTTPSで接続し、サーバーの証明書を検証できました。",
+      "HTTPから同じホストのHTTPSに転送されています。",
+      "CookieにSecure・HttpOnly・SameSiteの保護属性が設定されています。"
+    ],
+    "infrastructure": {
+      "items": [
+        {
+          "key": "ip",
+          "label": "DNSで確認した公開IP",
+          "value": "203.0.113.24（説明用の予約アドレス）",
+          "status": "確認済み",
+          "evidence": "サンプルのDNS応答。実在の診断先ではありません。"
+        },
+        {
+          "key": "cdn",
+          "label": "CDN・プロキシ",
+          "value": "Cloudflare",
+          "status": "推定",
+          "evidence": "サンプルのHTTPヘッダーに配信サービスの手がかり。"
+        },
+        {
+          "key": "hosting",
+          "label": "ホスティング環境",
+          "value": "AWS",
+          "status": "ヒアリングによる申告",
+          "evidence": "管理担当者の回答。契約情報を別途確認。"
+        },
+        {
+          "key": "origin",
+          "label": "オリジンサーバー",
+          "value": "CDNの背後にあるため外部からは特定せず",
+          "status": "未確認",
+          "evidence": "CDNのIPをオリジンサーバーとして扱いません。"
+        },
+        {
+          "key": "webServer",
+          "label": "Webサーバー",
+          "value": "nginx",
+          "status": "推定",
+          "evidence": "サンプルのHTTP Serverヘッダー。版番号の公開なし。"
+        },
+        {
+          "key": "runtime",
+          "label": "実行環境",
+          "value": "PHP 8.3",
+          "status": "推定",
+          "evidence": "サンプルの公開応答に版の明示。"
+        },
+        {
+          "key": "ns",
+          "label": "DNS管理環境",
+          "value": "Cloudflare DNS",
+          "status": "確認済み",
+          "evidence": "サンプルのNSレコード。"
+        },
+        {
+          "key": "mx",
+          "label": "メール環境",
+          "value": "Microsoft 365",
+          "status": "推定",
+          "evidence": "サンプルのMXレコード。Webシステムとは別サービスとの申告。"
+        }
+      ]
+    },
+    "techs": [
+      {
+        "key": "php",
+        "name": "PHP",
+        "version": "8.3",
+        "category": "実行環境",
+        "confidence": "confirmed",
+        "evidence": [
+          "サンプルの公開応答にPHP 8.3の明示"
+        ],
+        "eol": {
+          "status": "supported",
+          "date": "2027-12-31",
+          "securityOnly": true
+        }
+      },
+      {
+        "key": "nginx",
+        "name": "nginx",
+        "version": "",
+        "category": "Webサーバー",
+        "confidence": "likely",
+        "evidence": [
+          "サンプルのHTTPヘッダーにnginxの記載"
+        ]
+      }
+    ],
+    "thirdParties": [
+      {
+        "service": "Cloudflare",
+        "kind": "other"
+      },
+      {
+        "service": "Google Analytics",
+        "kind": "analytics"
+      }
+    ],
+    "reputation": {
+      "status": "no_match",
+      "provider": "Google Cloud Web Risk"
+    },
+    "expiries": [
+      {
+        "kind": "certificate",
+        "date": "2027-02-20",
+        "daysLeft": 84,
+        "confidence": "confirmed"
+      },
+      {
+        "kind": "domain",
+        "date": "2027-09-30",
+        "daysLeft": 306,
+        "confidence": "confirmed"
+      }
+    ],
+    "tasks": [
+      {
+        "key": "公開ページ・HTTP応答",
+        "state": "completed"
+      },
+      {
+        "key": "TLS・証明書",
+        "state": "completed"
+      },
+      {
+        "key": "DNS・稼働環境",
+        "state": "completed"
+      },
+      {
+        "key": "ログイン後の権限設定",
+        "state": "not_applicable"
+      }
+    ],
+    "analysis": {
+      "status": "ready",
+      "checkedAt": "2026-11-28T01:30:00.000Z",
+      "model": "表示用サンプル（実API未実行）",
+      "sources": [],
+      "evidence": [
+        {
+          "id": "legacy-tls",
+          "title": "旧式の通信方式（TLS 1.0）でも接続できます",
+          "what": "旧式の通信方式（TLS 1.0）でも接続できます",
+          "category": "通信",
+          "level": "medium",
+          "confidence": "確定",
+          "impact": "古い通信方式が残っており、利用環境によっては通信の保護が弱くなる可能性があります。",
+          "fix": "利用端末への影響を確認したうえで、サーバー側の最小TLSバージョンを見直してください。",
+          "evidence": "サンプル：TLS 1.0を指定した接続が成立。",
+          "kind": "finding"
+        },
+        {
+          "id": "csp-sample",
+          "title": "不正なスクリプトの実行を制限する設定がありません",
+          "what": "不正なスクリプトの実行を制限する設定がありません",
+          "category": "ブラウザ側の守り",
+          "level": "medium",
+          "confidence": "確定",
+          "impact": "万一ページに不正なコードが入り込んだ場合、ブラウザ側で実行を制限する防御が一つ少ない状態です。",
+          "fix": "使用している外部サービスを整理し、CSPをレポート専用モードで検証してください。",
+          "evidence": "サンプル：対象ページのHTTP応答にContent-Security-Policyの指定なし。",
+          "kind": "finding"
+        },
+        {
+          "id": "mixed-media",
+          "title": "一部の画像を暗号化されていない通信で参照しています",
+          "what": "一部の画像を暗号化されていない通信で参照しています",
+          "category": "ブラウザ側の守り",
+          "level": "low",
+          "confidence": "可能性が高い",
+          "impact": "ブラウザの保護により画像が表示されず、利用者の操作に影響することがあります。",
+          "fix": "画像の配信先がHTTPSに対応しているか確認し、参照先を統一してください。",
+          "evidence": "サンプル：取得したHTMLにHTTP画像参照を2件検出。参照先への通信は未実施。",
+          "kind": "finding"
+        },
+        {
+          "id": "hearing-updates",
+          "kind": "hearing",
+          "title": "安全性に関する更新が行われていないとの申告"
+        },
+        {
+          "id": "hearing-restore",
+          "kind": "hearing",
+          "title": "バックアップは取得しているが復元確認は未実施との申告"
+        },
+        {
+          "id": "hearing-maintenance",
+          "kind": "hearing",
+          "title": "保守契約があり、修正とバージョンアップの相談が可能との申告"
+        }
+      ],
+      "sections": {
+        "overview": [
+          {
+            "text": "現行システムは保守契約と修正窓口があり、改善を進められる体制です。一方、通信設定と安全性の更新、バックアップの復元確認に課題があります。",
+            "evidenceIds": [
+              "legacy-tls",
+              "hearing-updates",
+              "hearing-maintenance"
+            ],
+            "sourceIds": []
+          }
+        ],
+        "risks": [
+          {
+            "text": "優先して、旧式TLSの停止とブラウザ側の保護設定を保守担当者に確認してください。公開設定の指摘であり、情報漏洩の発生を示すものではありません。",
+            "evidenceIds": [
+              "legacy-tls",
+              "csp-sample"
+            ],
+            "sourceIds": []
+          },
+          {
+            "text": "バックアップを取得していても、復元できるか未検証のため、障害時の復旧時間を見通せない可能性があります。",
+            "evidenceIds": [
+              "hearing-restore"
+            ],
+            "sourceIds": []
+          }
+        ],
+        "relationships": [
+          {
+            "text": "技術的な指摘を修正できる窓口はあるものの、安全性に関する更新が止まっているとの回答があります。保守契約の対象範囲と、更新を依頼する手順の確認が必要です。",
+            "evidenceIds": [
+              "hearing-maintenance",
+              "hearing-updates"
+            ],
+            "sourceIds": []
+          }
+        ],
+        "businessImpact": [
+          {
+            "text": "受発注と在庫管理を35名で利用しているため、停止が長引いた場合、出荷確認や取引先への回答に遅れが生じる可能性があります。これは想定であり、現在の被害を確認したものではありません。",
+            "evidenceIds": [
+              "hearing-restore"
+            ],
+            "sourceIds": []
+          }
+        ],
+        "improvements": [
+          {
+            "text": "まず保守担当者と通信・保護設定の修正内容を整理し、検証環境で動作確認してから反映することを推奨します。",
+            "evidenceIds": [
+              "legacy-tls",
+              "csp-sample",
+              "hearing-maintenance"
+            ],
+            "sourceIds": []
+          },
+          {
+            "text": "次に安全性の更新を行う担当・頻度を決め、バックアップからの復元テストと対応記録を残してください。現時点で直ちに再構築が必要と判断する根拠はありません。",
+            "evidenceIds": [
+              "hearing-updates",
+              "hearing-restore",
+              "hearing-maintenance"
+            ],
+            "sourceIds": []
+          }
+        ],
+        "unknowns": [
+          {
+            "text": "ログイン後の権限と、実際にバックアップから復旧できるかは、許可を得た追加確認が必要です。",
+            "evidenceIds": [
+              "hearing-restore"
+            ],
+            "sourceIds": []
+          }
+        ]
+      }
+    },
+    "evaluation": {
+      "version": "seqmo-free-2.0",
+      "policy": "継続利用に向けた見直しを推奨",
+      "reasons": [
+        "安全性の更新：いいえ（申告）",
+        "復元確認：いいえ（申告）",
+        "定期的な安全性確認：いいえ（申告）",
+        "旧式の通信方式（TLS 1.0）でも接続できます",
+        "不正なスクリプトの実行を制限する設定がありません",
+        "一部の画像を暗号化されていない通信で参照しています"
+      ],
+      "technical": "要確認",
+      "management": "要対応",
+      "checks": [
+        {
+          "key": "maintenance",
+          "label": "保守契約",
+          "value": "あり",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "canFix",
+          "label": "修正対応",
+          "value": "できる",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "securityUpdates",
+          "label": "安全性の更新",
+          "value": "いいえ",
+          "status": "要対応",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "canUpgrade",
+          "label": "バージョンアップ",
+          "value": "はい",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "backup",
+          "label": "バックアップ",
+          "value": "はい",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "restore",
+          "label": "復元確認",
+          "value": "いいえ",
+          "status": "要対応",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "export",
+          "label": "データ取り出し",
+          "value": "はい",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "incidentContact",
+          "label": "障害時の連絡先",
+          "value": "はい",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "activityLogs",
+          "label": "操作履歴の確認",
+          "value": "はい",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "records",
+          "label": "対応記録",
+          "value": "はい",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "supportAwareness",
+          "label": "サポート状況の把握",
+          "value": "はい",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "pastAssessment",
+          "label": "過去の安全性診断",
+          "value": "はい",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "runtimeUpdates",
+          "label": "実行環境の更新",
+          "value": "管理事業者に任せている",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "contractor",
+          "label": "サーバー契約者",
+          "value": "自社",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "serverManager",
+          "label": "サーバー管理者",
+          "value": "外部の会社",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "consoleAccess",
+          "label": "管理画面へのアクセス",
+          "value": "できる",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "company-administrator",
+          "label": "社内管理担当者",
+          "value": "兼任",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "company-regularReview",
+          "label": "定期的な安全性確認",
+          "value": "いいえ",
+          "status": "要対応",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "company-incidentContact",
+          "label": "企業の相談先",
+          "value": "はい",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        },
+        {
+          "key": "company-securityRecords",
+          "label": "対策の記録",
+          "value": "はい",
+          "status": "申告あり",
+          "source": "ヒアリングによる申告"
+        }
+      ],
+      "unknowns": [
+        "ログイン後の権限設定と、バックアップからの実際の復旧は未検証です。",
+        "ログイン後の画面は未検証です。",
+        "ソースコードは未検証です。",
+        "内部ネットワークは未検証です。",
+        "データベース内部は未検証です。",
+        "権限設定は未検証です。",
+        "操作履歴は未検証です。",
+        "バックアップの実態は未検証です。",
+        "オリジンサーバーは未確認です。"
+      ],
+      "impact": [
+        "障害が発生した場合、業務が停止する可能性があります。",
+        "データ消失時に、復旧が難しくなる可能性があります。",
+        "指摘事項の影響範囲によっては、情報の保護や関係者への説明が必要となる可能性があります。"
+      ],
+      "issueCount": 3,
+      "managementIssueCount": 3,
+      "scope": "公開URLの低負荷な外部確認とヒアリング。内部の安全性・被害の有無は未検証。",
+      "disclaimer": "対応方針は追加確認のための目安です。再構築の必要性や安全性を断定するものではありません。"
+    }
+  },
+  "config": {
+    "critical": 35,
+    "high": 24,
+    "medium": 11,
+    "low": 4,
+    "info": 0,
+    "highScoreCap": 59,
+    "dangerLevel": 4,
+    "cautionLevel": 3
+  }
+}
