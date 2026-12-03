@@ -118,3 +118,20 @@ test('PHP hints never infer a version or preserve cookie values and internal pat
   }, sink());
   assert.deepEqual(docs.declarations, []);
 });
+
+test('support unknowns identify Apache specifically without treating checked PHP and jQuery as unknown',async()=>{
+ const notes=sink();const declarations=[{key:'php',name:'PHP',category:'実行環境',version:'7.4.33',evidence:[]},{key:'apache-http-server',name:'Apache HTTP Server',category:'Webサーバー',evidence:[]},{key:'jquery',name:'jQuery',category:'JSライブラリ',version:'1.10.2',evidence:[]}];
+ const result=await assessTechnology(declarations,notes,async key=>[{name:key==='php'?'7.4':'1',isEol:true}]);
+ assert.equal(result[0].supportCheck.status,'checked');assert.equal(result[2].supportCheck.status,'checked');assert.equal(result[1].supportCheck.reason,'version_not_declared');assert.equal(result[1].version,undefined);
+ assert.equal(notes.limitations.length,1);assert.match(notes.limitations[0],/^Apache HTTP Server：公開ページ/);assert.ok(!notes.limitations[0].includes('一部の技術'));
+});
+test('catalog failure, missing release series and unknown lifecycle are distinguishable and do not discard other technologies',async()=>{
+ const notes=sink();const declarations=['php','nodejs','jquery','nginx'].map((key,i)=>({key,name:key,category:'部品',version:['7.4.33','99.0.1','1.10.2','1.28.3'][i],evidence:[]}));
+ const result=await assessTechnology(declarations,notes,async key=>{if(key==='php')throw Error('private metadata error');return key==='nodejs'?[{name:'22',isEol:false}]:key==='jquery'?[{name:'1'}]:[{name:'1.28',isEol:false}];});
+ assert.deepEqual(result.map(t=>t.supportCheck.reason || t.supportCheck.status),['catalog_unavailable','series_not_found','support_status_unknown','checked']);assert.equal(notes.limitations.length,3);assert.ok(!JSON.stringify(result).includes('private metadata error'));
+});
+
+test('one failed update catalogue cannot erase another technology update and is reported separately',async()=>{
+ const {researchTechnology}=await import('../lib/technology.mjs');const techs=[{key:'php',name:'PHP',version:'7.4.33'},{key:'jquery',name:'jQuery',version:'1.10.2'}];
+ const result=await researchTechnology(techs,async key=>{if(key==='php')throw Error('unavailable');return [{name:'3',latest:{name:'3.7.1',date:'2023-08-28',link:'https://blog.jquery.com/'}}];},{withChecks:true});assert.equal(result.updates.length,1);assert.equal(result.updates[0].id,'jquery');assert.equal(result.lookups.find(l=>l.technology==='PHP').status,'unavailable');
+});

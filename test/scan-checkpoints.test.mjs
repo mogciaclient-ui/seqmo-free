@@ -28,3 +28,42 @@ test('an already-aborted scan performs no target or metadata requests',async()=>
  const controller=new AbortController();controller.abort();let called=false;const dependencies=deps();dependencies.resolve=async()=>{called=true;};
  await assert.rejects(scanSite(row,config,async()=>{}, {dependencies,signal:controller.signal}));assert.equal(called,false);
 });
+test('a referenced public Next.js bootstrap version enables support grading without assuming hidden versions',async()=>{
+ const {assessTechnology}=await import('../lib/technology.mjs');
+ const dependencies=deps(),get=dependencies.get;
+ dependencies.visit=async()=>({status:200,headers:{'content-type':'text/html'},body:'<script src="/_next/static/bootstrap.js"></script>',url:new URL(row.url),protocol:'TLSv1.3',certificate:{valid_to:new Date(Date.now()+86400000*200).toUTCString()}});
+ // This fixture uses HTTPS, like the production asset reader.
+ dependencies.get=async(url,end)=>url.pathname.endsWith('bootstrap.js') ? {status:200,headers:{'content-type':'text/javascript'},body:'window.next={version:"16.4.6",appDir:!0}'} : get(url,end);
+ dependencies.assess=(declarations,sink)=>assessTechnology(declarations,sink,async()=>[{name:'16',isEol:false}]);
+ const result=await scanSite(row,config,async()=>{},{dependencies});
+ assert.equal(result.techs.find(t=>t.key==='nextjs').version,'16.4.6');
+ assert.equal(result.categoryGrades.find(g=>g.key==='vulnerability').grade,'good');
+ assert.equal(result.coveragePercent,100);
+ dependencies.get=async(url,end)=>url.pathname.endsWith('bootstrap.js') ? {status:200,headers:{'content-type':'text/javascript'},body:'/* version withheld */'} : get(url,end);
+ const unknown=await scanSite(row,config,async()=>{},{dependencies});
+ assert.equal(unknown.categoryGrades.find(g=>g.key==='vulnerability').grade,'unchecked');
+ assert.equal(unknown.techs.find(t=>t.key==='nextjs').version,undefined);
+});
+
+test('hosting context replaces the generic missing-version limitation without turning an inferred series into a detected version',async()=>{
+ const {assessTechnology}=await import('../lib/technology.mjs');const dependencies=deps(),visit=dependencies.visit;
+ dependencies.visit=async()=>({...await visit(),headers:{'content-type':'text/html',server:'Apache'}});
+ dependencies.assess=(declarations,sink)=>assessTechnology(declarations,sink,async()=>[]);
+ dependencies.hostingContext=async techs=>techs.map(t=>t.key==='apache-http-server'?{...t,providerContext:{providerKey:'heteml',providerName:'ヘテムル',serverFamily:'users',versionSeries:'2.4',seriesSupport:'supported'}}:t);
+ const result=await scanSite(row,config,async()=>{},{dependencies});const apache=result.techs.find(t=>t.key==='apache-http-server');assert.equal(apache.version,undefined);assert.equal(apache.eol,undefined);assert.equal(apache.supportCheck.status,'partial');assert.ok(result.limitations.some(s=>s.includes('2.4')));assert.ok(!result.limitations.some(s=>s.includes('バージョンの明示がないため')));
+});
+
+test('unconfigured or failed reputation is unchecked and explicit, never excluded from coverage',async()=>{
+ for(const reputation of [{status:'not_configured'},{status:'unchecked',reason:'access_denied'},{status:'unchecked',reason:'timeout'}]){
+ const dependencies=deps();dependencies.reputation=async()=>reputation;const result=await scanSite(row,config,async()=>{},{dependencies});assert.equal(result.categoryGrades.find(g=>g.key==='trust').grade,'unchecked');assert.ok(result.limitations.some(s=>s.includes('危険サイト登録')));assert.equal(result.tasks.find(t=>t.key==='reputation').state,reputation.status==='not_configured'?'skipped':reputation.reason==='timeout'?'timeout':'error');assert.equal(completeReport(row,result).reputation.status,reputation.status);
+ }
+});
+test('CAA absence and lookup error are different, and domain lookup failure cannot be silently skipped',async()=>{
+ const dependencies=deps();dependencies.resolveCaa=async()=>{throw Object.assign(Error('absent'),{code:'ENODATA'});};const absent=await scanSite(row,config,async()=>{},{dependencies});assert.equal(absent.infrastructure.items.find(i=>i.key==='caa').value,'CAAレコードなし');assert.equal(absent.tasks.find(t=>t.key==='infrastructure').state,'completed');
+ dependencies.resolveCaa=async()=>{throw Object.assign(Error('timeout'),{code:'ETIMEDOUT'});};dependencies.registration=async()=>({kind:'domain',lookupStatus:'unavailable'});const failed=await scanSite(row,config,async()=>{},{dependencies});assert.equal(failed.infrastructure.items.find(i=>i.key==='caa').status,'未確認');assert.equal(failed.tasks.find(t=>t.key==='infrastructure').state,'timeout');assert.equal(failed.tasks.find(t=>t.key==='domain').state,'error');assert.equal(completeReport(row,failed).completion.status,'partial');
+});
+test('script body supersedes a misleading jQuery filename but keeps independently declared versions',async()=>{
+ const {assessTechnology}=await import('../lib/technology.mjs');const dependencies=deps(),visit=dependencies.visit;
+ dependencies.visit=async()=>({...await visit(),body:'<script src="/jquery-1.10.2.js"></script><script src="https://external.example/jquery-2.0.0.js"></script>'});dependencies.get=async url=>url.pathname==='/jquery-1.10.2.js'?{status:200,headers:{'content-type':'application/javascript'},body:'/*! jQuery v3.7.1 | jquery.org/license */'}:{status:301,headers:{location:row.url}};
+ dependencies.assess=(declarations,sink)=>assessTechnology(declarations,sink,async()=>[{name:'3',isEol:false},{name:'2',isEol:true}]);const result=await scanSite(row,config,async()=>{},{dependencies});assert.deepEqual(result.techs.filter(t=>t.key==='jquery').map(t=>t.version).sort(),['2.0.0','3.7.1']);assert.ok(result.techs.find(t=>t.version==='3.7.1').evidence[0].includes('本文'));assert.ok(!JSON.stringify(result).includes('referenceVersion'));
+});

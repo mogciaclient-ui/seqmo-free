@@ -354,3 +354,11 @@ td details { min-width: 110px; }
 /* Compact, regular-weight dropdowns in the hearing form. */
 .diagnosis-entry .entity-form select{height:40px;min-height:40px;padding:.45rem .65rem;border:1px solid #d5e2eb;border-radius:3px;font-size:.81rem;font-weight:400;line-height:1.5;color:#3d5668;background-color:white}.diagnosis-entry .system-basics>label>input{height:40px;min-height:40px;padding:.45rem .65rem;font-size:.81rem;font-weight:400}
 @media(max-width:600px){.diagnosis-entry .entity-form select,.diagnosis-entry .system-basics>label>input{height:44px;min-height:44px;font-size:.79rem}}
+
+.hearing-review { display: grid; gap: 20px; }
+.hearing-review h1, .hearing-review p { margin: 0; }
+.hearing-review dl { margin-bottom: 0; }
+.hearing-review dl > div + div { margin-top: 20px; }
+.hearing-review dd { margin: 6px 0 14px; overflow-wrap: anywhere; }
+
+.company-identity{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem;align-items:start}.company-identity>label{min-width:0}.company-identity .small-text{font-size:.68rem;line-height:1.6;font-weight:400;display:block;margin-top:.35rem}@media(max-width:600px){.company-identity{gap:.75rem}.company-identity input{font-size:.78rem;padding:.7rem .5rem}.company-identity>label{font-size:.7rem}}

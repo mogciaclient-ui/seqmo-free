@@ -47,6 +47,27 @@ test('relevant official announcements are interpreted inside their finding witho
  const before=structuredClone(scan),output=reportDocumentHtml(scan);
  assert.ok(!output.includes('利用サービスに関する見解'));assert.ok(!output.includes('診断の解説'));
  assert.ok(output.includes(announcement.title));assert.ok(output.includes('2026-11-20'));assert.ok(output.includes(announcement.url));
- assert.ok(output.includes('利用サービスとパッチの対応状況を先に確認してください。'));assert.equal(output.split('バージョンだけでは未修正').length-1,1);
+ assert.ok(!output.includes('利用サービスとパッチの対応状況を先に確認してください。'));assert.equal(output.split('バージョンだけでは未修正').length-1,1);
  assert.deepEqual(scan,before);
+});
+
+
+test('official EUC-JP announcements are decoded before relevance and patch parsing',async()=>{
+ const {decodeOfficialBody}=await import('../lib/provider-research.mjs');
+ const html=decodeOfficialBody(Buffer.from('3c6d65746120636861727365743d224555432d4a50223e3c703e50485020a5b5a5dda1bca5c83c2f703e','hex'));assert.ok(html.includes('サポート'));
+});
+test('heteml is inferred from its own network evidence, never from shared ASN alone',()=>{
+ const target={techs:[],infrastructure:{items:[infra('ipOwner','HETEML-JP'),infra('ptr','users289.vip.heteml.jp'),infra('ns','dns1.heteml.jp'),infra('mx','mx.hetemail.jp')]}};
+ const inferred=inferProviders(target);assert.equal(inferred[0].key,'heteml');assert.ok(inferred[0].roles.some(r=>r.role==='web'));assert.equal(inferProviders({infrastructure:{items:[infra('asn','AS7506')]}}).length,0);
+ const mail=inferProviders({infrastructure:{items:[infra('mx','mx.hetemail.jp')]}});assert.ok(!mail[0].roles.some(r=>r.role==='web'));
+});
+test('heteml PHP patch notices include linked prior official reports and preserve applicability limits',async()=>{
+ const target={techs:[{key:'php',name:'PHP',version:'7.4.33'}],infrastructure:{items:[infra('ipOwner','HETEML-JP')]}};
+ const response=body=>new Response(body,{headers:{'content-type':'text/html; charset=utf-8'}});
+ const r=await researchProviders(target,{now,request:async url=>{
+  if(url.pathname==='/info/')return response('<ul><li>2026/11/19 <a href="/info/detail/id/2963/">PHPのセキュリティ対応完了</a></li></ul>');
+  if(url.pathname==='/info/detail/id/2963/')return response('<div id="info">2026/11/19<div class="entrybody">サポートが終了しているバージョンについては、セキュリティパッチを適用いたしました。<a href="https://heteml.jp/info/detail/id/2954/">前回の対応について：PHPの脆弱性への対応完了</a></div></div>');
+  return response('<div id="info">2026/10/22<div class="entrybody">古いバージョンのPHPにつきましても、修正を作成・適用したうえで再開しております。</div></div>');
+ }});
+ assert.equal(r.announcements.length,2);assert.ok(r.announcements.every(a=>a.mitigation?.status==='provider_reports_patch'));assert.ok(r.announcements.every(a=>a.applicability.includes('未確認')));
 });

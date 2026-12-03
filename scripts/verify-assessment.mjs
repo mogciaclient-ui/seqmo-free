@@ -62,8 +62,9 @@ try {
   await executeAssessment(row,{scan:async()=>({...hearingOnlyResult('検証用の制御した診断結果'),coverage:true,score:100,issues:[{id:'test-headers',title:'保護設定の確認',category:'ブラウザ側の守り',level:'medium',confidence:'確定',what:'公開設定の確認',impact:'管理担当者への確認が必要です。',fix:'設定を確認してください。',evidence:'テスト用の模擬応答'}]}),analyze:async()=>({status:'unavailable'}),update:change=>updateScan(row,change)});
   assert.equal(await claimScan(),null);
   await page.goto(base+`/scan/${externalId}/result`);assert.ok((await page.locator('main').innerText()).includes('保護設定の確認'));
-  await page.getByText('担当者の補足所見を記録する',{exact:true}).click();
-  await page.getByLabel('担当者の補足所見（自動診断の原本と別に保存）').fill('担当者による追加確認の記録');await page.getByRole('button',{name:'所見を記録する'}).click();await page.getByText('補足所見を保存しました。').waitFor();
+  assert.equal(await page.getByText('担当者の補足所見を記録する',{exact:true}).count(),0);
+  assert.equal(await page.getByRole('link',{name:'ヒアリング内容を確認する →'}).count(),0);
+  assert.equal((await page.request.get(base+`/admin/scans/${externalId}`)).status(),404);
   for(const [width,name] of [[1280,'desktop'],[390,'mobile']]){await page.setViewportSize({width,height:900});await page.screenshot({path:`${output}/result-${name}.png`,fullPage:true});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
   for(const [path,name] of [[`/api/scans/${hearingScan}/pdf`,'hearing-report.pdf'],[`/api/companies/${companyId}/pdf`,'company-report.pdf']]){
     const pdf=await page.request.get(base+path);assert.equal(pdf.status(),200,await pdf.text().then(v=>v.slice(0,60)));const buffer=await pdf.body();assert.equal(buffer.subarray(0,4).toString(),'%PDF');await writeFile(`${output}/${name}`,buffer);
@@ -71,7 +72,7 @@ try {
   assert.equal((await page.request.get(base+`/scan/${externalId}/consult`)).status(),404);
   assert.equal((await page.request.post(base+`/api/scans/${externalId}/consult`,{data:{}})).status(),404);
   assert.equal((await db.collection('seqmo_consultations').where('scan','==',externalId).get()).size,0);
-  const logs=(await db.collection('seqmo_auditLogs').where('companyId','==',companyId).get()).docs.map(d=>d.data());assert.ok(logs.some(l=>l.action==='企業PDF出力'));assert.ok(logs.some(l=>l.action==='補足所見'));
+  const logs=(await db.collection('seqmo_auditLogs').where('companyId','==',companyId).get()).docs.map(d=>d.data());assert.ok(logs.some(l=>l.action==='企業PDF出力'));
   const client=await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${project}/databases/(default)/documents/seqmo_companies/${companyId}`);assert.equal(client.status,403);
   const anonymous=await browser.newContext();assert.equal((await anonymous.request.get(base+`/api/scans/${externalId}`)).status(),200);await anonymous.close();
   assert.deepEqual(errors,[]);

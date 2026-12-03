@@ -101,3 +101,12 @@ test('schema constrains real evidence IDs and one invalid answer is repaired wit
  }});
  assert.equal(analysis.status,'ready');assert.equal(analysis.attempts,2);assert.equal(calls,2);assert.equal(reservations,2);
 });
+
+test('free-text industry is sent as evidence and business risks are validated even when there are no technical findings',async()=>{
+ const clean={issues:[],good:[],limitations:[],techs:[]},assessment={company:{industry:'飲食店'},system:{},systemHearing:{information:['公開情報のみ']}};let captured;
+ const analysis=await analyzeReport(clean,{assessment,config,reserve:async()=>true,releases:async()=>[],lookup:async()=>({advisories:[],lookups:[],omitted:0}),providers:async()=>({providers:[],announcements:[]}),request:async(url,options)=>{captured=JSON.parse(options.body);return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({findings:[],industryRisks:[{title:'予約の機会損失',text:'予約をサイトに依存する場合、停止で予約を失うおそれがあります。',check:'予約の代替窓口を確認してください。',issueIds:[]}]})}}]});}});
+ assert.deepEqual(captured.response_format.json_schema.schema.required,['findings','industryRisks']);assert.ok(JSON.parse(captured.messages.find(m=>m.role==='user').content).evidence.some(e=>e.id==='industry-context'&&e.industry==='飲食店'));assert.equal(analysis.industry,'飲食店');assert.equal(analysis.industryStatus,'ready');assert.equal(analysis.industryRisks.length,1);assert.deepEqual(clean.issues,[]);
+});
+test('invalid industry references are retried and then omitted while valid technical explanations remain available',async()=>{
+ let calls=0;const output={findings:result.issues.map(i=>({issueId:i.id,text:'確認できた設定に見直しの余地があります。',action:'設定を確認してください。',evidenceIds:[i.id],sourceIds:[]})),industryRisks:[{title:'停止リスク',text:'停止の影響を確認します。',check:'代替手段はありますか。',issueIds:['invented']}]};const analysis=await analyzeReport(result,{assessment:{company:{industry:'製造業'}},config,reserve:async()=>true,releases:async()=>[],lookup:async()=>({advisories:[],lookups:[],omitted:0}),providers:async()=>({providers:[],announcements:[]}),request:async()=>{calls++;return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(output)}}]});}});assert.equal(calls,2);assert.equal(analysis.status,'ready');assert.equal(analysis.findingNotes.length,result.issues.length);assert.equal(analysis.industryStatus,'unavailable');assert.equal(analysis.industryRisks,undefined);
+});

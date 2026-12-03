@@ -31,11 +31,11 @@ test('login-free diagnoses retain the shared source rate limit',async()=>{
  assert.ok(first.id);
  assert.equal((await enqueue('https://example.org','example.org','shared',{},db)).status,429);
 });
-test('historical answers remain read-only Web/PDF sections and saved AI analysis stays unchanged',async()=>{
+test('historical answers stay in saved management data, outside the customer report and saved AI analysis stays unchanged',async()=>{
  const scan=JSON.parse(await readFile(new URL('../test-support/report-sample.json',import.meta.url),'utf8'));
  scan.interview={purpose:'internal',builder:'vendor',maintenance:'none',data:'yes',concerns:['slow']};
  const before=structuredClone(scan),section=assessmentSections(scan).find(row=>row.title==='過去のヒアリング回答');
  assert.equal(section.lines.length,5);assert.ok(section.lines.some(line=>line.includes('制作会社')));
- assert.match(reportHtml(scan),/過去のヒアリング回答/);assert.deepEqual(scan,before);
- delete scan.assessment;const legacy=assessmentSections(scan);assert.equal(legacy.length,1);assert.match(reportHtml(scan),/過去のヒアリング回答/);
+ assert.doesNotMatch(reportHtml(scan),/過去のヒアリング回答/);assert.deepEqual(scan,before);
+ delete scan.assessment;const legacy=assessmentSections(scan);assert.equal(legacy.length,1);assert.doesNotMatch(reportHtml(scan),/過去のヒアリング回答/);
 });

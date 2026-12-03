@@ -70,3 +70,7 @@ test('current system registration rejects an empty URL before saving anything',a
  await assert.rejects(save(db,'systems',null,{companyId:company.id,hearingVersion:3,hearing:{systemType:'HP'}}),/公開サイトのURL/);
  assert.deepEqual([...db.rows],before);
 });
+
+test('free-text industry is stored and copied into the immutable diagnosis context',async()=>{
+ const {assessmentContext,parseCompany}=await import('../lib/assessment.mjs');const db=memoryDatabase();const company=await save(db,'companies',null,{name:'食品企業',industry:'  食品製造・卸売  '});assert.equal(company.industry,'食品製造・卸売');assert.equal(db.rows.get(`seqmo_companies/${company.id}`).industry,'食品製造・卸売');const system=await save(db,'systems',null,{companyId:company.id,url:'https://example.com/',hearingVersion:3,hearing:{systemType:'HP'}});const context=assessmentContext(company,system,{mode:'external',authorized:true},actor);assert.equal(context.company.industry,'食品製造・卸売');await save(db,'companies',company.id,{name:'食品企業',industry:'小売業'});assert.equal(context.company.industry,'食品製造・卸売');assert.equal(parseCompany({name:'未入力企業'}).industry,'');assert.throws(()=>parseCompany({name:'企業',industry:'a'.repeat(201)}));
+});

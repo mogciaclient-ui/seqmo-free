@@ -45,6 +45,12 @@ const progressMessages = [
 export function Progress({ id, url, initialState, initialStep, external = false, canRetry = false }) {
   const router = useRouter();
   const [cancelToken, setCancelToken] = useState(null);
+  const [longWait, setLongWait] = useState(false);
+  useEffect(() => {
+    setLongWait(false);
+    const timer = setTimeout(() => setLongWait(true), 45000);
+    return () => clearTimeout(timer);
+  }, [id]);
   const [cancelError, setCancelError] = useState('');
   const [cancelling, setCancelling] = useState(false);
   useEffect(() => {
@@ -78,11 +84,13 @@ export function Progress({ id, url, initialState, initialStep, external = false,
       <h2 className="progress-target">{url}</h2>
       {['failed', 'cancelled','timed_out'].includes(progress.state) ? <div className="failure" role="alert">
         <p>{progress.state === 'cancelled' ? '診断を中止しました。' : progress.error || (progress.state === 'timed_out' ? '診断の実行時間を超えました。' : '診断を完了できませんでした。')}</p>
-        {canRetry && progress.state !== 'cancelled' ? <RetryScan id={id} external={external} /> : <a className="button pink" href="/feerhearing">診断の入力画面へ戻る</a>}
+        {canRetry && progress.state !== 'cancelled' ? <RetryScan id={id} external={external} /> : <a className="button pink" href="/freehearing">診断の入力画面へ戻る</a>}
       </div> : <>
         <div className="split"><strong>進捗の目安 <span className="progress-percent">{percent}<small>%</small></span></strong><span>{progress.state === 'queued' ? '順番待ち' : progress.state === 'completed' ? '診断完了' : '確認中'}</span></div>
         <progress value={percent} max="100" aria-label="診断の進み具合" />
         <p className="live-line" role="status">{progress.state === 'queued' ? '診断の開始を準備しています。' : progressMessages[step]}</p>
+        <p className="small-text">診断には1分以上かかる場合があります。完了すると自動で結果画面に切り替わります。</p>
+        {longWait && <p className="live-line" role="status">{progress.state === 'queued' ? '開始まで時間がかかっています。順番待ちの状況を確認しています。' : '通常より時間がかかっています。引き続き診断状況を確認しています。'}再度診断を開始せず、この画面でお待ちください。</p>}
         {cancelToken && ['queued', 'running'].includes(progress.state) && <button type="button" className="button small" disabled={cancelling} onClick={async () => {
           setCancelling(true);
           const data = await send(`scans/${id}/cancel`, { token: cancelToken });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readableFinding,readableProtection} from '../lib/report-copy.mjs';
-import {missingHeaderChecks} from '../lib/report.mjs';
+import {domainExpirySummary,missingHeaderChecks} from '../lib/report.mjs';
 import {reportDocumentHtml} from '../lib/pdf.mjs';
 
 test('certificate and script explanations describe concrete user consequences without claiming a breach',()=>{
@@ -16,8 +16,21 @@ test('PDF keeps measurements and findings untouched while showing explanations a
  const issue={id:'expiry',title:'OLD_TITLE',fix:'OLD_FIX',impact:'OLD_IMPACT',evidence:'残り15日',level:'medium',confidence:'確定'};
  const scan={url:'https://example.test',result:{score:66,date:'2026-12-01',issues:[issue],good:[],techs:[],expiries:[],analysis:{status:'ready',evidence:[],sources:[],findingNotes:[{issueId:'expiry',text:'証明書が期限切れになると警告が出て、フォームを使えなくなることがあります。',action:'自動更新と次回の更新日を担当者に確認してください。',sourceIds:[],evidenceIds:['expiry']}]}}};
  const before=structuredClone(scan),html=reportDocumentHtml(scan);
- assert.equal(html.split('フォームを使えなくなる').length-1,1);
+ assert.ok(html.includes('フォームを使えなくなる'));
+ assert.equal(html.split('自動更新と次回の更新日を担当者に確認してください。').length-1,0);
  assert.equal(html.split('残り15日').length-1,1);
  assert.ok(!html.includes('AI総合分析'));assert.ok(!html.includes('OLD_FIX'));
  assert.deepEqual(scan,before);
+});
+
+test('domain registration expiry is explicit in the report and PDF for every outcome',()=>{
+ const scan={url:'https://example.test',result:{date:'2026-12-01',issues:[],good:[],expiries:[]}};
+ assert.match(domainExpirySummary(scan),/確認できませんでした/);
+ assert.match(reportDocumentHtml(scan),/ドメインの登録期限は公開情報から確認できませんでした/);
+ scan.result.expiries=[{kind:'domain',date:'2027-05-01'}];
+ assert.match(domainExpirySummary(scan),/2027-05-01/);
+ scan.result.expiries=[{kind:'domain',notApplicable:true}];
+ assert.match(domainExpirySummary(scan),/対象外/);
+ scan.assessment={mode:'hearing'};
+ assert.equal(domainExpirySummary(scan),'');
 });

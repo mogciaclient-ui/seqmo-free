@@ -35,3 +35,9 @@ test('unconfigured, failed and unknown responses are distinct from an explicit n
   assert.equal(clear.status, 'no_match');
   assert.match(reputationSummary(clear), /対象リストに診断時点で一致なし/);
 });
+
+test('ADC uses the worker identity and explicit quota project without API keys or persisted credentials',async()=>{
+ const result=await checkReputation(target,{key:'',authMode:'adc',projectId:'fixture-project',accessToken:async()=> 'fixture-token',request:async(query,options)=>{assert.equal(options.headers.Authorization,'Bearer fixture-token');assert.equal(options.headers['x-goog-user-project'],'fixture-project');assert.equal(options.headers['x-goog-api-key'],undefined);assert.equal(query.searchParams.get('uri'),'https://example.com/login');return api({});}});assert.equal(result.status,'no_match');assert.ok(!JSON.stringify(result).includes('fixture-token'));
+ const denied=await checkReputation(target,{key:'',authMode:'adc',accessToken:async()=> 'fixture-token',request:async()=>api({},403)});assert.equal(denied.reason,'access_denied');assert.equal(denied.status,'unchecked');
+ const failed=await checkReputation(target,{key:'',authMode:'adc',accessToken:async()=>{throw Error('secret');},request:()=>assert.fail()});assert.equal(failed.status,'unchecked');assert.ok(!JSON.stringify(failed).includes('secret'));
+});

@@ -34,8 +34,7 @@ export function EntityFields({ kind, entity, onUrlChange }) {
   return <section className="card form-body entity-form" data-entry={company ? 'company' : 'system'}>
     <div className="entity-section-title"><span>基本情報</span><h2>{company ? '企業について' : '診断するシステムについて'}</h2></div>
     <div className={`field-grid ${company ? '' : 'system-basics'}`}>
-      {company && input('name','企業名',true)}
-      {company ? <>{input('industry','業種')}{input('contactPerson','担当者名')}{input('contact','連絡先')}</> : <>
+      {company ? <><div className="company-identity">{input('name','企業名',true)}<label>業種（任意）<input name="industry" defaultValue={entity?.industry || ''} maxLength={200} placeholder="例：建設業、食品製造、訪問介護" /><span className="small-text">業界に応じた経営リスクのAI分析に使用します。</span></label></div>{input('contactPerson','担当者名')}{input('contact','連絡先')}</> : <>
         {input('url','公開サイトのURL',true)}<QuestionField compact question={systemQuestions.find(q=>q.key==='systemType')} answer={entity?.hearing?.systemType} other={entity?.hearingOther?.systemType} />
         {['usageType','introduced','users','importance'].map(name => entity?.[name] ? <input type="hidden" key={name} name={name} value={entity[name]} /> : null)}
       </>}

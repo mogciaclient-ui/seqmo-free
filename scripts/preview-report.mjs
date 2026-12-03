@@ -105,17 +105,17 @@ try {
  assert.equal(await page.locator('.consult-banner,.decision-cta').count(),0);
  assert.equal(await page.locator('.action-card,.decision-card,.scope-metric,.partial-report-notice').count(),0);
  assert.equal(await page.locator('.management-tile,.infrastructure-flow,.score-panel,.positive-cards,.unknown-section').count(),0);
- assert.ok((await page.locator('.report-score strong').innerText()).startsWith('75'));
- // Every numbered finding and its evidence are directly visible.
- assert.equal(await page.locator('.report-card').count(),issues.length);
- assert.equal(await page.locator('.finding-rows').count(),issues.length);
- assert.ok(await page.locator('.report-overview').isVisible());
+ assert.ok((await page.locator('.cr-donut>div').innerText()).startsWith('75'));
+ // Cards show plain-language impacts; technical evidence starts collapsed.
+ assert.equal(await page.locator('.cr-finding').count(),issues.length);
+ assert.equal(await page.locator('.cr-details').count(),issues.length);
+ assert.ok(await page.locator('.cr-conclusion').isVisible());
  assert.equal(await page.getByText('主な観点の状況',{exact:true}).count(),0);
  const boxes={};
  for(const width of [1280,768,390,320]) {
    await page.setViewportSize({width,height:1000});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`overflow at ${width}`);
-   boxes[width]=await page.locator('.report-document-heading').boundingBox();
+   boxes[width]=await page.locator('.cr-title').boundingBox();
  }
  await page.setViewportSize({width:390,height:1000});await page.evaluate(()=>window.scrollTo(0,0));
  await page.screenshot({path:path.join(output,'overview-mobile.png')});
@@ -128,19 +128,15 @@ try {
    const variantMarkup=renderToStaticMarkup(React.createElement(AppRouterContext.Provider,{value:router},React.createElement(ResultReport,{scan:variant})));
    await page.setContent(html.replace(markup,()=>variantMarkup));await page.evaluate(()=>document.fonts.ready);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${name} overflow`);
-   if(['hearing-only','partial-ai-unavailable'].includes(name)) assert.ok((await page.locator('.report-score strong').innerText()).startsWith('—'));
+   if(['hearing-only','partial-ai-unavailable'].includes(name)) assert.ok((await page.locator('.cr-donut>div').innerText()).startsWith('—'));
    if(name === 'hearing-only') {assert.equal(await page.locator('.infrastructure-flow').count(),0);assert.equal(await page.locator('.hearing-environment').count(),0);}
    if(name === 'partial-ai-unavailable') assert.equal(await page.locator('.ai-fallback').count(),0);
    if(name === 'interrupted') {
-     assert.equal(await page.locator('.partial-report-notice').count(),0);
-     await page.getByText('診断をやり直す',{exact:true}).click();
-     assert.equal(await page.locator('.retry-form [name=authorized]').isChecked(),false);
-     assert.equal(await page.locator('.retry-form').evaluate(form=>form.checkValidity()),false);
-     await page.locator('.retry-form [name=authorized]').check();
-     assert.equal(await page.locator('.retry-form').evaluate(form=>form.checkValidity()),true);
+     assert.ok((await page.locator('main').innerText()).includes('一部の確認が未完了です'));
+     assert.equal(await page.getByText('診断をやり直す',{exact:true}).count(),0);
    }
-   if(name === 'legacy') {assert.equal(await page.locator('.management-tiles').count(),0);await page.getByText('過去のヒアリング回答',{exact:false}).click();assert.ok((await page.locator('main').innerText()).includes('制作会社'));assert.equal(await page.locator('input,textarea').count(),0);}
+   if(name === 'legacy') {assert.equal(await page.getByText('過去のヒアリング回答',{exact:false}).count(),0);assert.equal(await page.locator('input,textarea').count(),0);}
    await page.screenshot({path:path.join(output,`${name}-mobile.png`)});
  }
- console.log(JSON.stringify({status:'passed',score:result.score,policy:result.evaluation.policy,checks:['no policy or priority blocks','removed appendix absent','score preserved','evidence disclosure','actual explanation or official references only','saved score retained','no overflow at 1280/768/390/320','hearing-only, partial failure and legacy rendering','retry consent without failure banner'],output},null,2));
+ console.log(JSON.stringify({status:'passed',score:result.score,policy:result.evaluation.policy,checks:['shared customer priority blocks','removed appendix absent','score preserved','evidence disclosure','actual explanation or official references only','saved score retained','no overflow at 1280/768/390/320','hearing-only, partial failure and legacy rendering','customer report excludes management operations'],output},null,2));
 } finally {await browser.close();}
