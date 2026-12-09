@@ -46,8 +46,8 @@ test('relevant official announcements are interpreted inside their finding witho
  const scan={id:'a',url:'https://example.com/',result:{...target,analysis,expiries:[],date:new Date(now).toISOString(),score:null}};
  const before=structuredClone(scan),output=reportDocumentHtml(scan);
  assert.ok(!output.includes('利用サービスに関する見解'));assert.ok(!output.includes('診断の解説'));
- assert.ok(output.includes(announcement.title));assert.ok(output.includes('2026-11-20'));assert.ok(output.includes(announcement.url));
- assert.ok(!output.includes('利用サービスとパッチの対応状況を先に確認してください。'));assert.equal(output.split('バージョンだけでは未修正').length-1,1);
+ assert.ok(!output.includes(announcement.title));assert.ok(!output.includes(announcement.url));
+ assert.ok(!output.includes('利用サービスとパッチの対応状況を先に確認してください。'));assert.equal(output.split('バージョンだけでは未修正').length-1,0);
  assert.deepEqual(scan,before);
 });
 

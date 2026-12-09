@@ -39,7 +39,7 @@ const progressMessages = [
   '通信が暗号化されているか確認しています。',
   'ブラウザが使う保護設定を調べています。',
   'DNS・メール設定とドメインの登録期限を確認しています。',
-  '確認できた項目をまとめ、結果の説明を作成しています。',
+  '確認できた項目とヒアリングの回答をまとめています。',
 ];
 
 export function Progress({ id, url, initialState, initialStep, external = false, canRetry = false, replay = false, resultHref, backHref = '/freehearing' }) {

@@ -16,7 +16,7 @@ test('PDF keeps measurements and findings untouched while showing explanations a
  const issue={id:'expiry',title:'OLD_TITLE',fix:'OLD_FIX',impact:'OLD_IMPACT',evidence:'残り15日',level:'medium',confidence:'確定'};
  const scan={url:'https://example.test',result:{score:66,date:'2026-12-01',issues:[issue],good:[],techs:[],expiries:[],analysis:{status:'ready',evidence:[],sources:[],findingNotes:[{issueId:'expiry',text:'証明書が期限切れになると警告が出て、フォームを使えなくなることがあります。',action:'自動更新と次回の更新日を担当者に確認してください。',sourceIds:[],evidenceIds:['expiry']}]}}};
  const before=structuredClone(scan),html=reportDocumentHtml(scan);
- assert.ok(html.includes('フォームを使えなくなる'));
+ assert.ok(!html.includes('フォームを使えなくなる'));
  assert.equal(html.split('自動更新と次回の更新日を担当者に確認してください。').length-1,0);
  assert.equal(html.split('残り15日').length-1,1);
  assert.ok(!html.includes('AI総合分析'));assert.ok(!html.includes('OLD_FIX'));

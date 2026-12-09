@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkResponse } from '../lib/response-checks.mjs';
-import { checkMail } from '../lib/mail-checks.mjs';
 
 function report() {
   const result = {
@@ -65,27 +64,6 @@ test('Cookie combinations are audited without reporting names or values', () => 
   assert.deepEqual(result.issues.map(({ id }) => id), ['cookie-secure', 'cookie-attributes']);
   assert.match(result.issues[1].evidence, /2件/);
   assert.doesNotMatch(JSON.stringify(result), /fixture-secret|sensitive-name|opaque-name/);
-});
-
-const fulfilled = (value) => ({ status: 'fulfilled', value });
-test('DNS flags permissive or duplicate records and reports monitoring policies', () => {
-  const result = report();
-  checkMail({
-    spf: fulfilled([['v=spf1 ', '+all']]),
-    dmarc: fulfilled([['v=DMARC1; p=none; rua=mailto:private@example.com']]),
-    mx: fulfilled([{ priority: 0, exchange: '.' }]),
-    caa: fulfilled([{ critical: 0, issue: 'ca.example' }]),
-  }, result);
-  assert.deepEqual(result.issues.map(({ id }) => id), ['spf-open']);
-  assert.match(result.observations.join(' '), /p=none.*Null MX.*CAA/);
-  assert.doesNotMatch(JSON.stringify(result), /private@example|ca\.example/);
-  const duplicate = report();
-  checkMail({
-    spf: fulfilled([['v=spf1 -all'], ['v=spf1 ~all']]),
-    dmarc: fulfilled([['v=DMARC1; p=reject'], ['v=DMARC1; p=none']]),
-    mx: fulfilled([]), caa: fulfilled([]),
-  }, duplicate);
-  assert.deepEqual(duplicate.issues.map(({ id }) => id), ['spf-duplicates', 'dmarc-duplicates']);
 });
 
 test('a working protection appears even when unrelated settings are missing', () => {

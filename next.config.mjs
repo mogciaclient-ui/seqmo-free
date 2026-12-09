@@ -1,13 +1,20 @@
 export default {
+  images:{localPatterns:[{pathname:'/**',search:''},{pathname:'/result-sample.png',search:'?v=20261210-system'}]},
   outputFileTracingRoot: import.meta.dirname,
   turbopack: { root: import.meta.dirname },
   serverExternalPackages: ['firebase-admin', 'playwright', 'playwright-core', '@sparticuz/chromium'],
   outputFileTracingIncludes: {
-    '/api/\\[...action\\]': [
+    '/api/**': [
       './public/seqmo-logo.png',
       './node_modules/@sparticuz/chromium/bin/**/*',
-      './node_modules/@fontsource-variable/noto-sans-jp/index.css',
-      './node_modules/@fontsource-variable/noto-sans-jp/files/*.woff2',
+      './node_modules/@fontsource/noto-sans-jp/400.css','./node_modules/@fontsource/noto-sans-jp/700.css',
+      './node_modules/@fontsource/noto-sans-jp/files/*-400-normal.woff2','./node_modules/@fontsource/noto-sans-jp/files/*-700-normal.woff2',
+    ],
+    '/1/result/pdf': [
+      './public/seqmo-logo.png',
+      './node_modules/@sparticuz/chromium/bin/**/*',
+      './node_modules/@fontsource/noto-sans-jp/400.css','./node_modules/@fontsource/noto-sans-jp/700.css',
+      './node_modules/@fontsource/noto-sans-jp/files/*-400-normal.woff2','./node_modules/@fontsource/noto-sans-jp/files/*-700-normal.woff2',
     ],
   },
   async redirects() {

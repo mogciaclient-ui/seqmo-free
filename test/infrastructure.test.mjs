@@ -25,7 +25,7 @@ test('partial DNS and registry failure yields unknowns, never an invented provid
   const fail=async()=>{throw Error('timeout');};
   const result=await inspectInfrastructure('example.com',{resolver:{resolveNs:fail,resolveMx:fail,resolveCname:fail},resolveAddress,json:fail});
   assert.equal(result.items.find(v=>v.key==='ip').status,'確認済み');
-  assert.equal(result.items.find(v=>v.key==='mx').status,'未確認');
+  assert.equal(result.items.find(v=>v.key==='mx'),undefined);
   assert.ok(result.tasks.some(t=>t.state==='error'));
 });
 test('private resolutions trigger no registry or DNS lookups',async()=>{
@@ -39,7 +39,7 @@ test('public metadata requests disallow referrals, bound response sizes, and rej
   await assert.rejects(boundedJson('https://metadata.example',async()=>new Response('',{status:503})));
 });
 
-test('missing subdomain records are successful absence checks; NS/MX fallback retains domain scope',async()=>{
+test('missing subdomain records are successful absence checks; NS fallback retains domain scope without MX queries',async()=>{
   const calls=[],missing=()=>{throw Object.assign(Error('no records'),{code:'ENODATA'});};
   const resolver={
     resolveNs:async host=>{calls.push(['ns',host]);return host==='example.com' ? ['ns1.example.net'] : missing();},
@@ -48,8 +48,8 @@ test('missing subdomain records are successful absence checks; NS/MX fallback re
   };
   const result=await inspectInfrastructure('www.example.com',{resolver,resolveAddress,json});
   assert.equal(result.items.find(r=>r.key==='ns').value,'ns1.example.net');
-  assert.match(result.items.find(r=>r.key==='mx').evidence,/登録ドメイン example.com/);
-  assert.match(result.items.find(r=>r.key==='mx').evidence,/対象ホスト固有の設定ではありません/);
+  assert.match(result.items.find(r=>r.key==='ns').evidence,/登録ドメイン example.com/);
+  assert.match(result.items.find(r=>r.key==='ns').evidence,/対象ホスト固有の設定ではありません/);assert.ok(!calls.some(([key])=>key==='mx'));
   assert.equal(result.items.find(r=>r.key==='cname').value,'CNAMEレコードなし');
   assert.equal(result.tasks.filter(r=>r.state==='error').length,0);
   assert.ok(!calls.some(([key,host])=>key==='cname' && host==='example.com'));
@@ -59,15 +59,15 @@ test('empty domain DNS and NXDOMAIN are recorded as absence, while timeouts rema
   const resolver={resolveNs:missing,resolveMx:async()=>[],resolveCname:async()=>{throw Object.assign(Error('timeout'),{code:'ETIMEOUT'});}};
   const result=await inspectInfrastructure('example.com',{resolver,resolveAddress,json});
   assert.equal(result.items.find(r=>r.key==='ns').value,'NSレコードなし');
-  assert.equal(result.items.find(r=>r.key==='mx').value,'MXレコードなし');
-  assert.equal(result.tasks.find(r=>r.key==='mx').state,'completed');
+  assert.equal(result.items.find(r=>r.key==='mx'),undefined);
+  assert.equal(result.tasks.find(r=>r.key==='mx'),undefined);
   assert.equal(result.tasks.find(r=>r.key==='cname').state,'error');
 });
 test('a timeout on the target host is not hidden by querying the parent domain',async()=>{
   const calls=[],resolver=Object.fromEntries(['resolveNs','resolveMx','resolveCname'].map(method=>[method,async host=>{calls.push(host);throw Object.assign(Error('timeout'),{code:'ETIMEOUT'});} ]));
   const result=await inspectInfrastructure('www.example.co.jp',{resolver,resolveAddress,json});
-  assert.deepEqual(calls,['www.example.co.jp','www.example.co.jp','www.example.co.jp']);
-  assert.equal(result.tasks.filter(r=>r.state==='error').length,3);
+  assert.deepEqual(calls,['www.example.co.jp','www.example.co.jp']);
+  assert.equal(result.tasks.filter(r=>r.state==='error').length,2);
 });
 
 test('official RDAP referrals reach JPNIC for the same IP and share one timeout',async()=>{

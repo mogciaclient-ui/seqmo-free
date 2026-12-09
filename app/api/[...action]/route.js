@@ -1,3 +1,4 @@
+import { pdfDisposition } from '../../../lib/pdf-filename.mjs';
 import { createInspectionPermission, verifyInspectionPermission, createDeclaredInspectionPermission } from '../../../lib/inspection-permission.mjs';
 import { inspectionPaths, inspectionPorts } from '../../../lib/additional-inspection.mjs';
 import { manageEntity } from '../../../lib/admin-management.mjs';
@@ -51,7 +52,7 @@ async function get(request, { params }) {
     if (!(await reserveCounter(`company-pdf:${id}:${Math.floor(Date.now()/3600000)}`,5,Date.now()+3600000))) return respond({error:'PDFの出力上限に達しました。時間をおいてお試しください。'},429);
     const pdf = await generatePdf(rows[0], {companyScans:rows});
     await auditEvent(id,id,actor,'企業PDF出力',{scanIds:rows.map(row=>row.id)});
-    return new Response(new Uint8Array(pdf),{headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="seqmo-company-report.pdf"'}});
+    return new Response(new Uint8Array(pdf),{headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':pdfDisposition(rows[0])}});
   }
   if (action !== 'scans' || !id) return respond({ error: 'ページが見つかりません。' }, 404);
   const scan = await getScan(id);
@@ -63,7 +64,7 @@ async function get(request, { params }) {
       const pdf = await generatePdf(scan);
       await auditEvent(scan.companyId || '', scan.id, actor, 'PDF出力');
       return new Response(new Uint8Array(pdf), {
-        headers: { ...headers, 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="seqmo-report.pdf"' },
+        headers: { ...headers, 'Content-Type': 'application/pdf', 'Content-Disposition': pdfDisposition(scan) },
       });
     } catch {
       return respond({ error: 'PDFを作成できませんでした。時間をおいてお試しください。' }, 503);

@@ -1,3 +1,4 @@
+import { pdfDisposition } from '../../../../lib/pdf-filename.mjs';
 import { getDemoResult } from '../../../../lib/demo.mjs';
 import { generatePdf } from '../../../../lib/pdf.mjs';
 import { reserveCounter } from '../../../../lib/db.mjs';
@@ -9,6 +10,6 @@ export async function GET(){
   if(!(await reserveCounter(`demo-pdf:${Math.floor(now/3600000)}`,10,now+3600000)))return new Response('時間をおいてお試しください。',{status:429});
   try{
     const pdf=await generatePdf(scan);
-    return new Response(new Uint8Array(pdf),{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="seqmo-report.pdf"','Cache-Control':'no-store'}});
+    return new Response(new Uint8Array(pdf),{headers:{'Content-Type':'application/pdf','Content-Disposition':pdfDisposition(scan),'Cache-Control':'no-store'}});
   }catch{return new Response('PDFを作成できませんでした。時間をおいてお試しください。',{status:503});}
 }

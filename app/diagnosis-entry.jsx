@@ -29,17 +29,17 @@ export function DiagnosisEntry({company,system,demo = false, savedDemo = false})
     if(invalid){setActive(invalid.closest('[data-panel]')?.dataset.panel || 'system');requestAnimationFrame(()=>invalid.reportValidity());return;}
     const form=new FormData(element);setBusy(true);setError('');
     try{
-      if(inspection?.authorizationMethod==='dns' && !inspection.permission)throw Error('DNSによる管理権限の確認を完了するか、DNS確認の選択を外してください。');
+      if(inspection?.authorizationMethod==='dns'&&!inspection.permission)throw Error('DNSによる管理権限の確認が完了していません。');
       if(demo && !matchesDemo({state:'completed',url:form.get('url'),assessment:{mode:'external',company:answers(form,companyQuestions,['name','industry']),companyHearing:answers(form,companyQuestions,[]).hearing,systemHearing:answers(form,systemQuestions,[]).hearing}}))throw Error('入力内容を確認してください。');
       if(demo && savedDemo){router.push('/1/progress');return;}
       setStatus('企業情報とヒアリング回答を保存しています…');
-      const savedCompany=await post(`companies${ids.current.company ? `/${ids.current.company}` : ''}`,answers(form,companyQuestions,['name','industry','contactPerson','contact']));
+      const savedCompany=await post(`companies${ids.current.company ? `/${ids.current.company}` : ''}`,answers(form,companyQuestions,['name','industry']));
       ids.current.company=savedCompany.id;
       setStatus('診断対象と回答を保存しています…');
       const savedSystem=await post(`systems${ids.current.system ? `/${ids.current.system}` : ''}`,{...answers(form,systemQuestions,['url','usageType','introduced','users','importance']),companyId:savedCompany.id});
       ids.current.system=savedSystem.id;
       setStatus('診断を受け付けています。受付後、証明書・DNSなどの確認状況を表示します…');
-      const result=await post('scans',{systemId:savedSystem.id,mode:'external',authorized:form.has('authorized'),...(inspection?{inspection:{...inspection,consented:form.has('authorized')}}: {})});
+      const result=await post('scans',{systemId:savedSystem.id,mode:'external',authorized:form.has('authorized'),...(inspection?{inspection:{...inspection,consented:form.has('authorized')}}:{})});
       if(!result.id)throw Error('診断を開始できませんでした。もう一度お試しください。');
       if(result.cancelToken){try{sessionStorage.setItem(`seqmo-cancel:${result.id}`,result.cancelToken);}catch{}}
       router.push(demo ? `/1/scan/${result.id}` : `/scan/${result.id}`);
@@ -49,12 +49,13 @@ export function DiagnosisEntry({company,system,demo = false, savedDemo = false})
       <EntityFields key={`system-${revision}`} kind="systems" entity={preset?.system || system} onUrlChange={value=>{setUrl(value);setInspection(null);}} />
       {!demo && <AdditionalInspection key={url} url={url} onChange={setInspection} />}
       <section className="diagnosis-start entry-diagnosis-start">
-        <div className="diagnosis-permission"><p>結果URLを知っている方は、企業名を含む結果とPDFを閲覧できます。<a href="/privacy">個人情報の取り扱い</a></p><p>確認するサイト：{url || 'URLを入力してください'}</p><label><input key={`${url}:${inspection?.authorizationMethod || 'public'}:${inspection?.dedicated || false}`} type="checkbox" name="authorized" required />このサイトの管理者から、選択した範囲の診断許可を得ています。外部サービスは提供元の条件も確認済みです。</label></div>
+        <div className="diagnosis-permission"><p>結果URLを知っている方は、企業名を含む結果とPDFを閲覧できます。<a href="/privacy">個人情報の取り扱い</a></p><p>確認するサイト：{url || 'URLを入力してください'}</p><label><input key={`${url}:${inspection?.authorizationMethod || ''}:${inspection?.dedicated || false}`} type="checkbox" name="authorized" required />このサイトの管理者から、選択した範囲の診断許可を得ています。外部サービスは提供元の条件も確認済みです。</label></div>
         <div className={demo ? 'demo-start-actions' : undefined}>
           <button className="button entity-submit" disabled={busy}>{busy ? '受付中…' : '無料診断を開始する'}</button>
           {demo && <button type="button" className="demo-fill" onClick={()=>{setPreset(demoPreset);setRevision(v=>v+1);setUrl(demoPreset.system.url);setError('');}}>入力例を反映</button>}
         </div>
+        {busy && <p className="entry-status" role="status"><span className="entry-spinner" aria-hidden="true" />{status}</p>}
       </section>
     </AssessmentTabs>
-  </fieldset>{busy && <p role="status">{status}</p>}{error && <p className="error" role="alert">{error}</p>}</form>;
+  </fieldset>{error && <p className="error" role="alert">{error}</p>}</form>;
 }

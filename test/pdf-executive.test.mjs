@@ -8,7 +8,7 @@ import { executiveReport } from '../lib/executive-report.mjs';
 import { completeReport } from '../lib/scan-outcome.mjs';
 const fixture=JSON.parse(readFileSync(new URL('../test-support/report-sample.json',import.meta.url),'utf8'));
 test('PDF retains the saved score and findings using the shared customer layout',()=>{
- const before=JSON.stringify(fixture),view=executiveReport(fixture),html=reportDocumentHtml(fixture);
+ const before=JSON.stringify(fixture),view=customerReport(fixture),html=reportDocumentHtml(fixture);
  assert.ok(html.includes(`参考スコア ${view.score}点 / 100点`));
  assert.ok(html.includes('優先して対応したいこと'));
  for(const issue of fixture.result.issues) assert.ok(html.includes(issue.evidence));
@@ -39,7 +39,7 @@ test('report includes confirmed protections and AI explanations once',()=>{
  scan.result.analysis={status:'ready',findingNotes:[{issueId:scan.result.issues[0].id,text:'UNIQUE_AI_EXPLANATION',action:'CONTEXT_ACTION',evidenceIds:[scan.result.issues[0].id],sourceIds:[]}],sources:[],evidence:[]};
  const html=reportDocumentHtml(scan);
  assert.equal(html.split('UNIQUE_GOOD_POINT').length-1,1);
- assert.equal(html.split('UNIQUE_AI_EXPLANATION').length-1,1);
+ assert.equal(html.split('UNIQUE_AI_EXPLANATION').length-1,0);
  assert.ok(!html.includes('<h2>総合評価</h2>'));
  assert.ok(!html.includes('<h2>維持・管理体制</h2>'));
  for(const issue of scan.result.issues) assert.ok(html.includes(issue.evidence) || issue.id==='headers');

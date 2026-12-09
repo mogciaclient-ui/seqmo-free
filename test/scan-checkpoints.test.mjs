@@ -67,3 +67,10 @@ test('script body supersedes a misleading jQuery filename but keeps independentl
  dependencies.visit=async()=>({...await visit(),body:'<script src="/jquery-1.10.2.js"></script><script src="https://external.example/jquery-2.0.0.js"></script>'});dependencies.get=async url=>url.pathname==='/jquery-1.10.2.js'?{status:200,headers:{'content-type':'application/javascript'},body:'/*! jQuery v3.7.1 | jquery.org/license */'}:{status:301,headers:{location:row.url}};
  dependencies.assess=(declarations,sink)=>assessTechnology(declarations,sink,async()=>[{name:'3',isEol:false},{name:'2',isEol:true}]);const result=await scanSite(row,config,async()=>{},{dependencies});assert.deepEqual(result.techs.filter(t=>t.key==='jquery').map(t=>t.version).sort(),['2.0.0','3.7.1']);assert.ok(result.techs.find(t=>t.version==='3.7.1').evidence[0].includes('本文'));assert.ok(!JSON.stringify(result).includes('referenceVersion'));
 });
+
+test('mail checks are never run while explicitly selected system inspection remains available',async()=>{
+ const dependencies=deps();let calls=0;
+ dependencies.mail=async()=>{calls++;throw Error('mail checks must not run');};dependencies.inspection=async()=>({status:'skipped',items:[]});
+ const result=await scanSite({...row,assessment:{inspection:{consented:true}}},config,async()=>{},{dependencies});
+ assert.equal(calls,0);assert.equal(result.extendedChecks.mail,undefined);assert.equal(result.extendedChecks.inspection.status,'skipped');assert.ok(!result.tasks.some(task=>task.key==='mail'));
+});
