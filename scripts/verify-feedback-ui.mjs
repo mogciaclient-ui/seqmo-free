@@ -32,6 +32,8 @@ try {
   await page.screenshot({path:`/tmp/seqmo-feedback-result-${width}.png`,fullPage:true});
   if(width===1280)await page.screenshot({path:new URL('../public/result-sample.png',import.meta.url).pathname,fullPage:false});
  }
+ await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8"><style>body{margin:0} ${customerReportCss}</style>${customerReportHtml(scan,{print:true})}</html>`);
+ await page.pdf({path:'/tmp/seqmo-simplified-report.pdf',format:'A4',printBackground:true,margin:{top:'12mm',bottom:'12mm',left:'12mm',right:'12mm'}});
  assert.deepEqual(errors,[]);
  console.log('Passed: next-button validation, email validation, question numbering, stable consent, high-risk report without consultation links at 1280/390/320px; all API calls mocked.');
 }finally{await browser.close();}

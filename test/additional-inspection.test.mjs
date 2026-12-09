@@ -43,10 +43,10 @@ test('domain proof capabilities are hashed, expire, bind URL exactly and require
  await assert.rejects(verifyInspectionPermission(challenge,'https://example.com/',{...options,now:challenge.expires+1}));
  await assert.rejects(verifyInspectionPermission(challenge,'https://example.com/',{...options,resolver:{resolveTxt:async()=>[['wrong']]}}));
 });
-test('new results survive checkpoints, render in web/PDF HTML and escape all DNS-derived content',()=>{
+test('raw public-check results survive checkpoints but are not rendered in customer Web or PDF',()=>{
  const result={score:90,issues:[],good:[],extendedChecks:{assets:{items:[{label:'<script>bad</script>',status:'要確認',detail:'<img src=x>',cname:'<iframe>',addresses:['<b>']}],scope:'公開DNS'}}};
  assert.deepEqual(reportCheckpoint(result).extendedChecks,result.extendedChecks);
- for(const print of [false,true]){const html=customerReportHtml({url:'https://example.com/',result},{print});assert.ok(html.includes('公開情報と公開チェックの確認結果'));assert.ok(html.includes('&lt;script&gt;'));assert.ok(!html.includes('<script>bad'))}
+ for(const print of [false,true]){const html=customerReportHtml({url:'https://example.com/',result},{print});assert.ok(!html.includes('公開情報と公開チェックの確認結果'));assert.ok(!html.includes('&lt;script&gt;'));assert.ok(!html.includes('<script>bad'))}
 });
 
 test('declared permission requires explicit consent and records an operator declaration, never DNS verification',async()=>{
@@ -81,7 +81,7 @@ test('IP rotation after declared permission explains CDN limits without claiming
  assert.equal(output.status,'skipped');assert.equal(requests,0);assert.match(output.items[0].detail,/CDN・共有配信基盤/);assert.match(output.items[0].detail,/DNSによる権限確認を行ったという意味ではありません/);
 });
 
-test('customer Web and PDF show only observed public checks without changing saved data',()=>{
+test('customer Web and PDF omit the public-check log entirely without changing saved data',()=>{
  const result={score:90,coverage:true,issues:[],good:[],extendedChecks:{inspection:{items:[
   {key:'unknown',label:'HIDDEN_INCONCLUSIVE_PATH',status:'未確認',detail:'HIDDEN_INCONCLUSIVE_DETAIL'},
   {key:'finding',label:'VISIBLE_EXPOSURE',status:'要確認',detail:'成功応答があり、管理者による確認が必要です。'},
@@ -92,7 +92,7 @@ test('customer Web and PDF show only observed public checks without changing sav
  for(const print of [false,true]){
   const html=customerReportHtml({url:'https://example.com',result},{print});
   for(const hidden of ['HIDDEN_INCONCLUSIVE_PATH','HIDDEN_INCONCLUSIVE_DETAIL','VISIBLE_SKIP','VISIBLE_SKIP_REASON','HIDDEN_NOT_APPLICABLE','HIDDEN_NOT_APPLICABLE_REASON'])assert.ok(!html.includes(hidden));
-  for(const visible of ['VISIBLE_EXPOSURE','VISIBLE_NOT_FOUND','設定ファイル・管理画面の公開チェック'])assert.ok(html.includes(visible));
+  for(const hidden of ['VISIBLE_EXPOSURE','VISIBLE_NOT_FOUND','設定ファイル・管理画面の公開チェック'])assert.ok(!html.includes(hidden));
  }
  assert.deepEqual(result,before);
  const onlyUnknown={...result,extendedChecks:{inspection:{items:result.extendedChecks.inspection.items.filter(item=>['未確認','未実施','対象外'].includes(item.status))}}};
