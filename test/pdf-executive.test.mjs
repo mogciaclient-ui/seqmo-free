@@ -19,13 +19,13 @@ test('PDF retains every finding when the list exceeds the Web preview',()=>{
  const scan=structuredClone(fixture);scan.result.issues=Array.from({length:30},(_,i)=>({...fixture.result.issues[0],id:`finding-${i}`,title:`Unique finding ${i}`}));
  const html=reportDocumentHtml(scan);for(const issue of scan.result.issues)assert.ok(html.includes(readableFinding(issue).title));
 });
-test('partial status remains visible in customer and company reports',()=>{
+test('customer and company reports omit incomplete-check explanations and keep actual findings',()=>{
  const partial=structuredClone(fixture);partial.result=completeReport(partial,partial.result,{reason:'interrupted'});
  const before=structuredClone(partial),html=reportDocumentHtml(partial);
- assert.ok(html.includes('一部の確認が未完了です'));
+ assert.ok(!html.includes('一部の確認が未完了です'));
  assert.ok(html.includes('優先して対応したいこと'));
  const company=reportDocumentHtml(fixture,{companyScans:[fixture,partial]});
- assert.ok(company.includes('企業全体の診断概要'));assert.ok(company.includes('一部の確認が未完了です'));
+ assert.ok(company.includes('企業全体の診断概要'));assert.ok(!company.includes('一部の確認が未完了です'));
  assert.deepEqual(partial,before);
 });
 test('PDF escapes synthetic company, action and environment content in all new visual blocks',()=>{
@@ -38,7 +38,7 @@ test('report includes confirmed protections and AI explanations once',()=>{
  scan.result.good=['UNIQUE_GOOD_POINT'];
  scan.result.analysis={status:'ready',findingNotes:[{issueId:scan.result.issues[0].id,text:'UNIQUE_AI_EXPLANATION',action:'CONTEXT_ACTION',evidenceIds:[scan.result.issues[0].id],sourceIds:[]}],sources:[],evidence:[]};
  const html=reportDocumentHtml(scan);
- assert.equal(html.split('UNIQUE_GOOD_POINT').length-1,2);
+ assert.equal(html.split('UNIQUE_GOOD_POINT').length-1,1);
  assert.equal(html.split('UNIQUE_AI_EXPLANATION').length-1,1);
  assert.ok(!html.includes('<h2>総合評価</h2>'));
  assert.ok(!html.includes('<h2>維持・管理体制</h2>'));

@@ -138,3 +138,12 @@ test('HTML flags HTTP meta refresh and video posters without exposing destinatio
   assert.doesNotMatch(JSON.stringify(result), /fixture-secret|poster\.jpg/);
   assert(!inspect(baseline, '', true).observations.some((line) => line.includes('meta refresh')));
 });
+
+test('site context distinguishes company and contact cues from shopping without retaining page content', () => {
+  const page = body => checkResponse({headers:baseline,body,url:new URL('https://example.com/'),truncated:false},report()).siteContext;
+  const hp=page('<title>会社案内</title><a>お問い合わせ</a><form><input value="private-value"></form><script>ご注文</script>');
+  assert.deepEqual(hp.cues,['company','contact']);
+  assert.equal(hp.hasForm,true);
+  assert.ok(!JSON.stringify(hp).includes('private-value'));
+  assert.deepEqual(page('<button>カートに入れる</button>').cues,['shopping']);
+});

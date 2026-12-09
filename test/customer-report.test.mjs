@@ -17,7 +17,7 @@ test('personal data or business impact raises urgency but never changes the tech
  const row=scan();assert.equal(customerReport(row).cards.find(c=>c.id==='defence').urgency,1);row.assessment.systemHearing.information=['個人情報'];const v=customerReport(row);assert.equal(v.cards.find(c=>c.id==='defence').urgency,0);assert.equal(v.score,70);
 });
 test('missing hearing, withheld versions and unmeasured scores never invent confidence',()=>{
- const row=scan();delete row.assessment;row.result.score=null;row.result.coverage=false;const v=customerReport(row);assert.equal(v.label,'未判定');assert.equal(v.rows.length,0);assert.ok(v.conclusion.includes('未確認'));
+ const row=scan();delete row.assessment;row.result.score=null;row.result.coverage=false;const v=customerReport(row);assert.equal(v.label,'未判定');assert.equal(v.rows.length,0);assert.ok(v.cards.length>0);assert.ok(!v.conclusion.includes('未確認'));
  const html=customerReportHtml({...row,host:'<script>company</script>'});assert.ok(!html.includes('<script>company'));assert.ok(html.includes('&lt;script&gt;'));
 });
 test('agreed score thresholds and tie ordering are stable without score adjustments',()=>{
@@ -28,15 +28,15 @@ test('PHP advisory candidates remain explicitly unconfirmed and source URLs are 
  const html=customerReportHtml(row);assert.ok(html.includes('関連候補・対象サイトへの該当と修正適用は未確認'));assert.ok(html.includes('PHP 7.4の個別記載がありません'));
  row.result.analysis.sources[0].url='javascript:alert(1)';assert.ok(!customerReportHtml(row).includes('javascript:'));
 });
-test('a withheld Apache version is a specific confirmation note, with technical facts collapsed on Web and open in PDF',()=>{
+test('a withheld Apache version is omitted from Web and PDF while stored data stays intact',()=>{
  const row=scan();row.result.techs.push({key:'apache-http-server',name:'Apache HTTP Server',category:'Webサーバー',evidence:['公開ページのServerヘッダーに記載']});
- const before=structuredClone(row),v=customerReport(row),notice=v.notices.find(n=>n.id==='technology-unchecked-apache-http-server-unknown');assert.ok(notice.text.includes('Webサーバーの版'));assert.ok(notice.technical.message.includes('Apache HTTP Server'));assert.equal(v.score,70);assert.equal(v.cards.length,2);
- assert.ok(customerReportHtml(row).includes('<details class="cr-notice-details">'));assert.ok(reportHtml(row).includes('<details class="cr-notice-details" open>'));assert.deepEqual(row,before);
+ const before=structuredClone(row),v=customerReport(row);assert.ok(!v.notices.some(n=>n.id==='technology-unchecked-apache-http-server-unknown'));assert.equal(v.score,70);assert.equal(v.cards.length,2);
+ for(const html of [customerReportHtml(row),reportHtml(row)])assert.ok(!html.includes('Webサーバーのバージョンは公開情報から確認できませんでした'));assert.deepEqual(row,before);
 });
 
 test('provider references improve explanation while keeping actual version and patch application unconfirmed',()=>{
  const row=scan();row.result.techs.push({key:'apache-http-server',name:'Apache HTTP Server',category:'Webサーバー',providerContext:{providerKey:'heteml',providerName:'ヘテムル',serverHost:'users289.vip.heteml.jp',serverFamily:'users',versionSeries:'2.4',seriesSupport:'supported',evidence:'事業者仕様からの推定',sources:[{title:'公式仕様',url:'https://support.heteml.jp/hc/ja/articles/360042135594'}]}});
  row.result.analysis={providers:[{key:'heteml',roles:[{role:'web'}]}],sources:[{kind:'provider_announcement',providerKey:'heteml',url:'https://www.heteml.jp/info/detail/id/2954/',title:'修正対応',mitigation:{technologyKey:'php',status:'provider_reports_patch'}}]};
- const before=structuredClone(row),v=customerReport(row),html=customerReportHtml(row);assert.equal(v.score,70);assert.ok(v.notices.some(n=>n.text.includes('更新が続く')));assert.ok(v.cards[0].impact.includes('未修正と断定できません'));assert.ok(html.includes('360042135594'));assert.ok(html.includes('/2954/'));assert.deepEqual(row,before);
+ const before=structuredClone(row),v=customerReport(row),html=customerReportHtml(row);assert.equal(v.score,70);assert.ok(!v.notices.some(n=>n.id.startsWith('technology-unchecked')));assert.ok(v.cards[0].impact.includes('未修正と断定できません'));assert.ok(!html.includes('360042135594'));assert.ok(html.includes('/2954/'));assert.deepEqual(row,before);
  row.result.analysis.sources[0].url='https://evil.example/info/detail/id/2954/';assert.ok(!customerReport(row).cards[0].impact.includes('未修正と断定できません'));
 });

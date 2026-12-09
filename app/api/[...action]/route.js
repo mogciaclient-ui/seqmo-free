@@ -1,3 +1,5 @@
+import { createInspectionPermission, verifyInspectionPermission, createDeclaredInspectionPermission } from '../../../lib/inspection-permission.mjs';
+import { inspectionPaths, inspectionPorts } from '../../../lib/additional-inspection.mjs';
 import { manageEntity } from '../../../lib/admin-management.mjs';
 import { retryMetadata } from '../../../lib/scan-retry.mjs';
 import { operatorIdentity } from '../../../lib/operator.mjs';
@@ -69,7 +71,7 @@ async function get(request, { params }) {
   }
   if (operation) return respond({ error: 'ページが見つかりません。' }, 404);
   return respond({
-    state: scan.state, step: scan.step, good: scan.result?.goodCount ?? scan.result?.good?.length ?? 0,
+    state: scan.state, step: scan.step, phase:scan.phase, good: scan.result?.goodCount ?? scan.result?.good?.length ?? 0,
     issues: scan.result?.issuesCount ?? scan.result?.issues?.length ?? 0, error: scan.error, failure:scan.failure,
   });
 }
@@ -95,6 +97,14 @@ async function post(request, { params }) {
   if (!firebaseConfigured()) return respond({ error: 'Firebase の接続設定が必要です。' }, 503);
   const actor = operatorIdentity(sourceOf(request));
 
+  if (action === 'inspection-permissions') {
+    if (!(await reserveCounter(`inspection-permission:${sourceOf(request)}:${Math.floor(Date.now()/3600000)}`,20,Date.now()+3600000)))return respond({error:'権限確認の受付上限に達しました。時間をおいてお試しください。'},429);
+    try {
+      if(!id && !operation)return respond(await createInspectionPermission(body.url));
+      if(id && operation==='verify') {await verifyInspectionPermission({id,secret:body.secret},body.url);return respond({ok:true});}
+      return respond({error:'ページが見つかりません。'},404);
+    }catch(error){return respond({error:error.message},422);}
+  }
   if (['companies','systems'].includes(action)) {
     if(operation==='manage') {
       try {await manageEntity(action,id,body,actor);return respond({ok:true});}
@@ -117,7 +127,13 @@ async function post(request, { params }) {
     const original=await getScan(id);
     if (!original) return respond({error:'診断が見つからないか、閲覧期限が切れています。'},404);
     let metadata;
-    try {metadata=retryMetadata(original,body,actor);} catch(error) {return respond({error:error.message},422);}
+    try {
+      metadata=retryMetadata(original,body,actor);
+      if(metadata.assessment.inspection?.authorizationMethod==='declaration'){
+        metadata.assessment.inspection.grant=await createDeclaredInspectionPermission(original.url,{authorized:body.authorized,consented:metadata.assessment.inspection.consented===true},actor);
+        metadata.assessment.inspection.consentedAt=Date.now();
+      }
+    } catch(error) {return respond({error:error.message},422);}
     const result=await enqueue(original.url,original.host,sourceOf(request),metadata);
     if (result.cancelToken) {
       await auditEvent(original.companyId,result.id,actor,'再診断受付',{retryOf:id,scope:metadata.assessment.scope});
@@ -126,7 +142,7 @@ async function post(request, { params }) {
     return respond(result.error ? {error:result.error} : {id:result.id,cancelToken:result.cancelToken},result.status || 202);
   }
   if (action === 'scans' && !id) {
-    let company, system, url;
+    let company, system, url, inspection;
     try {
       if (!idPattern.test(body.systemId || '')) throw Error('企業からシステムを登録して診断してください。');
       system = await getSystem(body.systemId);
@@ -137,9 +153,19 @@ async function post(request, { params }) {
       if (body.mode === 'external') {
         if (body.authorized !== true) throw Error('対象と範囲の診断許可を確認してください。');
         url = normalize(system.url);
+        if(body.inspection){
+          if(body.inspection.consented!==true)throw Error('設定ファイル・管理画面の公開チェックへの同意を確認してください。');
+          const method=body.inspection.authorizationMethod || 'dns';
+          if(!['dns','declaration'].includes(method))throw Error('設定ファイル・管理画面の公開チェックの許可確認方法を確認してください。');
+          const grant=method==='declaration'
+            ? await createDeclaredInspectionPermission(url.href,{authorized:body.authorized,consented:body.inspection.consented},actor)
+            : await verifyInspectionPermission(body.inspection.permission,url.href);
+          inspection={authorizationMethod:method,authorized:true,consented:true,consentedAt:Date.now(),dedicated:body.inspection.dedicated===true,grant,...(grant.dnsToken?{dnsToken:grant.dnsToken}:{})};
+        }
       }
     } catch (error) { return respond({error:error.message},422); }
     const assessment = assessmentContext(company,system,body,actor);
+    if(inspection){assessment.inspection=inspection;assessment.scope.authorizationMethod=inspection.authorizationMethod;assessment.scope.methods.push('HEAD');assessment.scope.paths=inspectionPaths;if(inspection.dedicated){assessment.scope.methods.push('TCP_CONNECT');assessment.scope.ports.push(...inspectionPorts);}}
     const result = await enqueue(url?.href || '', url?.hostname.replace(/^www\./, '') || `hearing-${system.id}`, sourceOf(request), {companyId:company.id,systemId:system.id,assessment});
     if (result.cancelToken) await auditEvent(company.id,result.id,actor,'診断受付',{systemId:system.id,mode:body.mode,scope:assessment.scope});
     if (result.cancelToken && process.env.SEQMO_CLOUD_RUN_JOB && !(await startScanJob())) {

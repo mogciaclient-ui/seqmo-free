@@ -13,7 +13,7 @@ export function AssessmentTabs({ companyPanel, children, active: controlledActiv
       event.preventDefault();const next=event.key==='Home' ? 0 : event.key==='End' ? 1 : 1-index;
       setActive(tabs[next][0]);event.currentTarget.parentElement.querySelectorAll('[role=tab]')[next].focus();
     }}><span>{number}</span>{label}</button>)}</div>
-    <div role="tabpanel" id={`${id}-company-panel`} aria-labelledby={`${id}-company-tab`} data-panel="company" hidden={active!=='company'}>{companyPanel}</div>
+    <div role="tabpanel" id={`${id}-company-panel`} aria-labelledby={`${id}-company-tab`} data-panel="company" hidden={active!=='company'}>{companyPanel}<button type="button" className="button" onClick={event=>{const invalid=event.currentTarget.parentElement.querySelector('input:invalid,select:invalid,textarea:invalid');if(invalid){invalid.reportValidity();return;}setActive('system');document.getElementById(`${id}-system-tab`)?.focus();}}>次へ：システム情報・診断</button></div>
     <div role="tabpanel" id={`${id}-system-panel`} aria-labelledby={`${id}-system-tab`} data-panel="system" hidden={active!=='system'}>{children}</div>
   </>;
 }

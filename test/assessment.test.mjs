@@ -33,7 +33,7 @@ test('external assessment requires explicit permission and matching company and 
   assert.throws(()=>assessmentContext(company,system,{mode:'external'},actor));
   assert.throws(()=>assessmentContext({...company,id:'other'},system,{mode:'hearing'},actor));
   const a=assessmentContext(company,system,{mode:'external',authorized:true},actor,123);
-  assert.deepEqual(a.scope,{url:'https://example.com/',host:'example.com',ports:[80,443],methods:['GET','TLS_HANDSHAKE']});
+  assert.deepEqual(a.scope,{url:'https://example.com/',host:'example.com',ports:[80,443],methods:['GET','TLS_HANDSHAKE'],publicDnsDomain:'example.com',publicPolicyHost:'mta-sts.example.com'});
   assert.equal(a.authorizedAt,123);assert.equal(a.actor.uid,actor.uid);
   assert.equal(assessmentContext(company,{...system,url:''},{mode:'hearing'},actor).scope,null);
 });

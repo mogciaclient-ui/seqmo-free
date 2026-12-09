@@ -110,3 +110,14 @@ test('free-text industry is sent as evidence and business risks are validated ev
 test('invalid industry references are retried and then omitted while valid technical explanations remain available',async()=>{
  let calls=0;const output={findings:result.issues.map(i=>({issueId:i.id,text:'確認できた設定に見直しの余地があります。',action:'設定を確認してください。',evidenceIds:[i.id],sourceIds:[]})),industryRisks:[{title:'停止リスク',text:'停止の影響を確認します。',check:'代替手段はありますか。',issueIds:['invented']}]};const analysis=await analyzeReport(result,{assessment:{company:{industry:'製造業'}},config,reserve:async()=>true,releases:async()=>[],lookup:async()=>({advisories:[],lookups:[],omitted:0}),providers:async()=>({providers:[],announcements:[]}),request:async()=>{calls++;return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(output)}}]});}});assert.equal(calls,2);assert.equal(analysis.status,'ready');assert.equal(analysis.findingNotes.length,result.issues.length);assert.equal(analysis.industryStatus,'unavailable');assert.equal(analysis.industryRisks,undefined);
 });
+
+test('mail-order HP analysis receives actual hearing and observed URL context without evaluation', async()=>{
+ const siteContext={status:'observed',cues:['company','contact'],hasForm:false};
+ let captured;
+ await analyzeReport({issues:[],good:[],limitations:[],techs:[],siteContext},{assessment:{company:{industry:'通信販売'},system:{purpose:'Webサイト'},systemHearing:{systemType:'HP',information:['公開情報のみ'],businessImpact:'一部影響する'}},config,reserve:async()=>true,releases:async()=>[],lookup:async()=>({advisories:[],lookups:[],omitted:0}),providers:async()=>({providers:[],announcements:[]}),request:async(url,options)=>{captured=JSON.parse(options.body);return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({findings:[],industryRisks:[{title:'会社案内の閲覧への影響',text:'表示不具合により会社案内を閲覧しにくくなるおそれがあります。',check:'表示確認の方法を確認してください。',issueIds:[]}]})}}]});}});
+ const {evidence}=JSON.parse(captured.messages.find(m=>m.role==='user').content);
+ const hearing=evidence.find(e=>e.id==='business-context');
+ assert.equal(hearing.systemType,'HP');assert.deepEqual(hearing.information,['公開情報のみ']);
+ assert.deepEqual(evidence.find(e=>e.id==='site-context').cues,['company','contact']);
+ assert.ok(captured.messages.some(m=>m.role==='system'&&m.content.includes('通信販売業でも対象サイトをEC・注文受付サイトとみなさない')));
+});

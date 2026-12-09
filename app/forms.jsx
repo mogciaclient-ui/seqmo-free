@@ -38,26 +38,37 @@ const progressMessages = [
   'サイトに接続できるか確認しています。',
   '通信が暗号化されているか確認しています。',
   'ブラウザが使う保護設定を調べています。',
-  'ドメインの登録期限を確認しています。',
-  '確認できた項目をまとめています。',
+  'DNS・メール設定とドメインの登録期限を確認しています。',
+  '確認できた項目をまとめ、結果の説明を作成しています。',
 ];
 
-export function Progress({ id, url, initialState, initialStep, external = false, canRetry = false }) {
+export function Progress({ id, url, initialState, initialStep, external = false, canRetry = false, replay = false, resultHref, backHref = '/freehearing' }) {
   const router = useRouter();
   const [cancelToken, setCancelToken] = useState(null);
   const [longWait, setLongWait] = useState(false);
   useEffect(() => {
+    if(replay)return;
     setLongWait(false);
     const timer = setTimeout(() => setLongWait(true), 45000);
     return () => clearTimeout(timer);
-  }, [id]);
+  }, [id, replay]);
   const [cancelError, setCancelError] = useState('');
   const [cancelling, setCancelling] = useState(false);
   useEffect(() => {
+    if(replay)return;
     try { setCancelToken(sessionStorage.getItem(`seqmo-cancel:${id}`)); } catch {}
-  }, [id]);
+  }, [id, replay]);
   const [progress, setProgress] = useState({ state: initialState, step: initialStep });
   useEffect(() => {
+    if(replay){
+      let step=0;
+      const timer=setInterval(()=>{
+        step++;
+        if(step>=stages.length){clearInterval(timer);router.replace(resultHref || '/1/result');}
+        else setProgress({state:'running',step});
+      },1200);
+      return ()=>clearInterval(timer);
+    }
     const controller = new AbortController();
     let timer;
     async function check() {
@@ -65,7 +76,7 @@ export function Progress({ id, url, initialState, initialStep, external = false,
         const response = await fetch('/api/scans/' + id, { cache: 'no-store', signal: controller.signal });
         const info = await response.json();
         if (controller.signal.aborted) return;
-        if (info.state === 'completed') { router.replace(`/scan/${id}/result`); return; }
+        if (info.state === 'completed') { router.replace(resultHref || `/scan/${id}/result`); return; }
         setProgress(response.ok ? info : { state: 'failed', error: info.error });
         if (!response.ok || ['failed', 'cancelled','timed_out'].includes(info.state)) return;
       } catch {
@@ -75,7 +86,7 @@ export function Progress({ id, url, initialState, initialStep, external = false,
     }
     check();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [id, router]);
+  }, [id, router, replay, resultHref]);
   const step = Math.min(progress.step ?? 0, stages.length - 1);
   const percent = progress.state === 'completed' ? 100 : progress.state === 'queued' ? 0 : [10, 28, 53, 76, 92][step];
   return <div className="progress-grid">
@@ -84,7 +95,7 @@ export function Progress({ id, url, initialState, initialStep, external = false,
       <h2 className="progress-target">{url}</h2>
       {['failed', 'cancelled','timed_out'].includes(progress.state) ? <div className="failure" role="alert">
         <p>{progress.state === 'cancelled' ? '診断を中止しました。' : progress.error || (progress.state === 'timed_out' ? '診断の実行時間を超えました。' : '診断を完了できませんでした。')}</p>
-        {canRetry && progress.state !== 'cancelled' ? <RetryScan id={id} external={external} /> : <a className="button pink" href="/freehearing">診断の入力画面へ戻る</a>}
+        {canRetry && progress.state !== 'cancelled' ? <RetryScan id={id} external={external} /> : <a className="button pink" href={backHref}>診断の入力画面へ戻る</a>}
       </div> : <>
         <div className="split"><strong>進捗の目安 <span className="progress-percent">{percent}<small>%</small></span></strong><span>{progress.state === 'queued' ? '順番待ち' : progress.state === 'completed' ? '診断完了' : '確認中'}</span></div>
         <progress value={percent} max="100" aria-label="診断の進み具合" />

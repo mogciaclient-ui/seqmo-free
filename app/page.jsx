@@ -9,17 +9,17 @@ const checks = [
   { number: '03', icon: 'globe', title: 'ドメインの期限', description: '公開情報に更新期限が掲載されている場合、期限が近づいていないかを確認します。' },
 ];
 
-export default function Home() {
+export function HomeContent({demo = false}) {
   return <>
-    <Header />
+    <Header homeHref={demo ? "/1" : "/"} />
     <main className="home landing">
       <section className="landing-intro" aria-labelledby="home-heading">
         <div className="landing-copy">
           <p className="landing-eyebrow"><span /> FREE SECURITY CHECK</p>
           <h1 id="home-heading">システムの安全性と<br /><span>維持・管理状況を確認</span></h1>
           <p className="landing-description">技術診断とヒアリングで、<br />システムの安全性と維持・管理状況を確認します。</p>
-          <p className="landing-caption">結果は、専門知識がなくても読める言葉でお届けします。</p>
-          <Link className="landing-primary" href="/freehearing">無料診断を開始する<ReportIcon name="arrow" size={19} /></Link>
+          <p className="landing-caption">所要時間の目安：約1分。専門知識がなくても読める結果をお届けします。混雑時は時間がかかる場合があります。</p>
+          <Link className="landing-primary" href={demo ? "/1/freehearing" : "/freehearing"}>無料診断を開始する<ReportIcon name="arrow" size={19} /></Link>
         </div>
         <div className="landing-visual"><Image src="/security-hero.png" alt="システムの安全性を確認するイメージ" width={1628} height={966} priority /></div>
       </section>
@@ -30,6 +30,9 @@ export default function Home() {
           <h3>{check.title}</h3><p>{check.description}</p>
         </article>)}</div>
       </section>
+      <section className="landing-checks"><h2>診断後に分かること</h2><p>公開情報とヒアリングから、優先して対応したいこと、できていること、管理担当者に確認したいことをご案内します。</p><figure style={{margin:0}}><Image src="/result-sample.png" alt="公開検査が100点でも、高リスクのヒアリング回答を含む総合判定が要注意となる結果サンプル" width={1280} height={1000} style={{width:'100%',height:'auto',borderRadius:12}} /><figcaption>結果のサンプル（架空の企業・診断データ）</figcaption></figure><p>運営：MOGCIA</p><p><Link href="/privacy">個人情報の取り扱い</Link> ・ <Link href="/consultation">MOGCIAに相談する</Link></p></section>
     </main>
   </>;
 }
+
+export default function Home() { return <HomeContent />; }
