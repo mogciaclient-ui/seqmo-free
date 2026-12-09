@@ -7,7 +7,7 @@ const fixture=()=>({url:'https://example.com',assessment:{company:{name:'テス�
 test('high-risk hearing has a caution verdict, explanation and management recommendation even with no technical findings',()=>{
  const row=fixture(),before=structuredClone(row),view=customerReport(row),evaluation=evaluateAssessment(row.result,row.assessment);
  assert.equal(view.score,100);assert.equal(view.label,'要注意');assert.notEqual(view.tone,'good');assert.ok(view.rows.some(row=>row.answer.includes('5〜10年')));assert.ok(view.rows.some(row=>row.answer.includes('個人情報')));assert.ok(view.conclusion.includes('管理体制'));assert.equal(evaluation.management,'要対応');assert.ok(evaluation.checks.some(row=>row.key==='company-securityReview'&&row.status==='要対応'));assert.deepEqual(row,before);
- const html=customerReportHtml(row);assert.ok(!html.includes('照合できる項目はありません'));assert.ok(html.includes('/consultation'));assert.ok(html.includes('結果URLを知っている方'));assert.ok(!view.points.includes('通信保護の確認'));
+ const html=customerReportHtml(row);assert.ok(!html.includes('照合できる項目はありません'));assert.ok(!html.includes('/consultation'));assert.ok(html.includes('結果URLを知っている方'));assert.ok(!view.points.includes('通信保護の確認'));
 });
 test('a distant domain expiry is a protection, not a confirmation notice',()=>{
  const row=fixture(),view=customerReport(row);assert.ok(view.good.some(text=>text.includes('2027-11-17')));assert.ok(!view.notices.some(note=>note.id==='domain-registration'));

@@ -28,10 +28,10 @@ try {
   await page.setViewportSize({width,height:1000});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`result overflow at ${width}`);
   assert.equal(await page.getByText('要注意',{exact:true}).count(),1);
-  assert.ok(await page.getByRole('link',{name:'MOGCIAに相談する・詳しい診断を申し込む'}).isVisible());
+  assert.equal(await page.getByRole('link',{name:'MOGCIAに相談する・詳しい診断を申し込む'}).count(),0);
   await page.screenshot({path:`/tmp/seqmo-feedback-result-${width}.png`,fullPage:true});
   if(width===1280)await page.screenshot({path:new URL('../public/result-sample.png',import.meta.url).pathname,fullPage:false});
  }
  assert.deepEqual(errors,[]);
- console.log('Passed: next-button validation, email validation, question numbering, stable consent, high-risk report and consultation link at 1280/390/320px; all API calls mocked.');
+ console.log('Passed: next-button validation, email validation, question numbering, stable consent, high-risk report without consultation links at 1280/390/320px; all API calls mocked.');
 }finally{await browser.close();}

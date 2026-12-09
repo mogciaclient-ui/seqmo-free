@@ -30,7 +30,7 @@ export function HomeContent({demo = false}) {
           <h3>{check.title}</h3><p>{check.description}</p>
         </article>)}</div>
       </section>
-      <section className="landing-checks"><h2>診断後に分かること</h2><p>公開情報とヒアリングから、優先して対応したいこと、できていること、管理担当者に確認したいことをご案内します。</p><figure style={{margin:0}}><Image src="/result-sample.png" alt="公開検査が100点でも、高リスクのヒアリング回答を含む総合判定が要注意となる結果サンプル" width={1280} height={1000} style={{width:'100%',height:'auto',borderRadius:12}} /><figcaption>結果のサンプル（架空の企業・診断データ）</figcaption></figure><p>運営：MOGCIA</p><p><Link href="/privacy">個人情報の取り扱い</Link> ・ <Link href="/consultation">MOGCIAに相談する</Link></p></section>
+      <section className="landing-checks"><h2>診断後に分かること</h2><p>公開情報とヒアリングから、優先して対応したいこと、できていること、管理担当者に確認したいことをご案内します。</p><figure style={{margin:0}}><Image src="/result-sample.png" alt="公開検査が100点でも、高リスクのヒアリング回答を含む総合判定が要注意となる結果サンプル" width={1280} height={1000} style={{width:'100%',height:'auto',borderRadius:12}} /><figcaption>結果のサンプル（架空の企業・診断データ）</figcaption></figure><p>運営：MOGCIA</p><p><Link href="/privacy">個人情報の取り扱い</Link></p></section>
     </main>
   </>;
 }
