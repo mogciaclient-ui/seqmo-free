@@ -14,7 +14,7 @@ test('specified cases A B C D have exact scores, verdicts, fixed context and tec
   const view=customerReport(scan);assert.equal(view.score,score);assert.equal(view.label,label);assert.ok(view.industryText.includes(person));
   for(const print of [false,true]){const html=customerReportHtml(scan,{print});assert.doesNotMatch(html,/SPF|DMARC|TLS-RPT|MTA-STS|確認してください|見せてください|依頼してください|相談|何が起きる|cr-impact/);assert.equal(html.includes('<details class="cr-details" open>'),scan===b);assert.ok(html.includes('公開情報とヒアリングの回答をもとにした点数です'));}
  }
- assert.ok(!customerReportHtml(a).includes('バックアップを外付けHDDに取っている'));assert.ok(!customerReportHtml(a).includes('ウイルス対策ソフトはパソコン'));assert.ok(!customerReportHtml(b).includes('UTMは事務所'));assert.ok(industrySentence(a).includes('健康や生活'));assert.ok(!industrySentence(d).includes('健康や生活'));assert.equal(hearingRisk(c.assessment).rawPenalty,75);
+ assert.ok(!customerReportHtml(a).includes('バックアップを外付けHDDに取っている'));assert.ok(customerReportHtml(a).includes('ウイルス対策ソフトはパソコン'));assert.ok(customerReportHtml(b).includes('UTMは事務所'));assert.ok(industrySentence(a).includes('健康や生活'));assert.ok(!industrySentence(d).includes('健康や生活'));assert.equal(hearingRisk(c.assessment).rawPenalty,75);
 });
 test('all specified individual hearing deductions and unanswered defaults',()=>{
  for(const [side,key,value,penalty] of [['companyHearing','securityMeasures',['特になし'],10],['companyHearing','securityMeasures',['不明'],5],['companyHearing','itStaff','いない',5],['companyHearing','securityReview','問題発生時のみ',5],['companyHearing','securityReview','確認していない',10],['companyHearing','securityReview','不明',10],['systemHearing','age','5〜10年',5],['systemHearing','age','10年以上',10],['systemHearing','manager','管理者不在',10],['systemHearing','manager','不明',10],['systemHearing','securityMaintenance','実施していない',10],['systemHearing','securityMaintenance','不明',10],['systemHearing','incidentSupport','対応先なし',5],['systemHearing','incidentSupport','不明',5]])assert.equal(hearingRisk({[side]:{[key]:value}}).penalty,penalty,`${key} ${value}`);
@@ -53,11 +53,11 @@ test('system purpose takes precedence over the industry and medical extra senten
  scan.assessment.systemHearing.systemType='';assert.equal(industrySentence(scan),'');
 });
 
-test('hearing table contains only penalized answers and combinations and preserves scores',()=>{
+test('hearing table keeps protection scope explanations alongside penalized answers',()=>{
  const scan=caseA(),view=customerReport(scan);
- assert.equal(view.score,85);assert.equal(view.rows.length,3);
- assert.deepEqual(view.rows.map(row=>row.answer),['安全性の定期確認：問題発生時のみ','利用年数：5〜10年','取り扱う情報と定期確認']);
- assert.ok(view.rows[2].meaning.includes('問題が起きたときに限られています'));
+ assert.equal(view.score,85);assert.equal(view.rows.length,4);
+ assert.deepEqual(view.rows.map(row=>row.answer),['対策：ウイルス対策ソフト','安全性の定期確認：問題発生時のみ','利用年数：5〜10年','取り扱う情報と定期確認']);
+ assert.ok(view.rows[3].meaning.includes('問題が起きたときに限られています'));
  for(const value of ['確認していない','不明']){scan.assessment.companyHearing.securityReview=value;const meaning=customerReport(scan).rows.find(row=>row.answer==='取り扱う情報と定期確認').meaning;assert.ok(value==='不明'?meaning.includes('分からない'):meaning.includes('行われていません'));assert.ok(!meaning.includes('限られています'));}
  const html=customerReportHtml(caseA());assert.ok(html.includes('今の状態'));assert.ok(!html.includes('診断と照らし合わせると'));
 });
