@@ -31,9 +31,9 @@ try {
   await page.screenshot({path:`/tmp/seqmo-feedback-result-${width}.png`,fullPage:true});
 
  }
- await page.setViewportSize({width:1024,height:800});
+ await page.setViewportSize({width:1200,height:900});
  await page.evaluate(()=>scrollTo(0,0));
- const capture=await browser.newPage({viewport:{width:1024,height:800},deviceScaleFactor:2});
+ const capture=await browser.newPage({viewport:{width:1200,height:900},deviceScaleFactor:2});
  await capture.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8"><style>body{margin:0} ${customerReportCss}</style>${customerReportHtml(scan)}</html>`);
  await capture.evaluate(()=>scrollTo(0,0));
  await capture.screenshot({path:new URL('../public/result-sample.png',import.meta.url).pathname});

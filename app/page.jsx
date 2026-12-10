@@ -30,7 +30,7 @@ export function HomeContent({demo = false}) {
           <h3>{check.title}</h3><p>{check.description}</p>
         </article>)}</div>
       </section>
-      <section className="landing-checks"><h2>診断後に分かること</h2><p>公開情報とヒアリングから、優先して対応したいこと、できていること、管理担当者に確認したいことをご案内します。</p><figure className="landing-sample"><figcaption>結果のサンプル（架空の企業・診断データ）</figcaption><Image src="/result-sample.png?v=20261210-system" alt="ヒアリングの回答を反映した参考スコアと、優先して対応したいことが分かる結果サンプル" width={2048} height={1600} sizes="(max-width: 760px) calc(100vw - 48px), 1072px" style={{width:'100%',height:'auto',borderRadius:12}} /></figure><footer className="landing-footer"><span>運営：MOGCIA</span><Link href="/privacy">個人情報の取り扱い</Link></footer></section>
+      <section className="landing-checks"><h2>診断後に分かること</h2><p>公開情報とヒアリングから、優先して対応したいこと、できていること、今の管理の状態をご案内します。</p><figure className="landing-sample"><figcaption>結果のサンプル（架空の企業・診断データ）</figcaption><Image src="/result-sample.png?v=20261210-review" alt="ヒアリングの回答を反映した参考スコアと、優先して対応したいことが分かる結果サンプル" width={2400} height={1800} unoptimized sizes="(max-width: 760px) calc(100vw - 48px), 1072px" style={{width:'100%',height:'auto',borderRadius:12}} /></figure><footer className="landing-footer"><span>運営：MOGCIA</span><Link href="/privacy">個人情報の取り扱い</Link></footer></section>
     </main>
   </>;
 }

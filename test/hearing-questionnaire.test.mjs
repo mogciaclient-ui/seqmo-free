@@ -50,7 +50,7 @@ test('all three Other fields survive registration, editing and assessment snapsh
   const lines=assessmentSections(scan).flatMap(row=>row.lines).join('\n');
   for (const text of ['端末監視サービス','<script>予約受付</script>','設備の予約情報']) assert.ok(lines.includes(text));
   const html=reportDocumentHtml(scan);
-  assert.ok(html.includes('端末監視サービス'),'Other security measures are shown as reported');
+  assert.ok(!html.includes('端末監視サービス'),'non-deducted answers are retained in saved data but not repeated in the risk table');
   assert.ok(!html.includes('&lt;script&gt;予約受付&lt;/script&gt;'));
   assert.ok(!html.includes('<script>予約受付</script>'));
   const updated=await save(db,'systems',system.id,{...input,hearing:{...input.hearing,systemType:'HP',information:['公開情報のみ']}});

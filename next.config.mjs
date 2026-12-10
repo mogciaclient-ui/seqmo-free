@@ -1,5 +1,5 @@
 export default {
-  images:{localPatterns:[{pathname:'/**',search:''},{pathname:'/result-sample.png',search:'?v=20261210-system'}]},
+  images:{localPatterns:[{pathname:'/**',search:''},{pathname:'/result-sample.png',search:'?v=20261210-review'}]},
   outputFileTracingRoot: import.meta.dirname,
   turbopack: { root: import.meta.dirname },
   serverExternalPackages: ['firebase-admin', 'playwright', 'playwright-core', '@sparticuz/chromium'],
