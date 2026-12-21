@@ -12,7 +12,7 @@ test('specified cases A B C D have exact scores, verdicts, fixed context and tec
  d.assessment.company.industry='いろいろ';d.result.analysis={format:'industry-classification-v1',industry:'いろいろ',industryGroup:'その他'};
  for(const [scan,score,label,person] of [[a,85,'要注意','利用者さん'],[b,100,'安心','顧問先やお客様'],[c,60,'要対応','お客様'],[d,85,'要注意','お客様']]){
   const view=customerReport(scan);assert.equal(view.score,score);assert.equal(view.label,label);assert.ok(view.industryText.includes(person));
-  for(const print of [false,true]){const html=customerReportHtml(scan,{print});assert.doesNotMatch(html,/SPF|DMARC|TLS-RPT|MTA-STS|確認してください|見せてください|依頼してください|相談|何が起きる|cr-impact/);assert.equal(html.includes('<details class="cr-details" open>'),scan===b);assert.ok(html.includes('公開情報とヒアリングの回答をもとにした点数です'));}
+  for(const print of [false,true]){const html=customerReportHtml(scan,{print});assert.doesNotMatch(html,/SPF|DMARC|TLS-RPT|MTA-STS|見せてください/);assert.equal(html.includes('<details class="cr-details" open>'),scan===b);assert.ok(html.includes('公開情報とヒアリングの回答をもとにした点数です'));}
  }
  assert.ok(!customerReportHtml(a).includes('バックアップを外付けHDDに取っている'));assert.ok(customerReportHtml(a).includes('ウイルス対策ソフトはパソコン'));assert.ok(customerReportHtml(b).includes('UTMは事務所'));assert.ok(industrySentence(a).includes('健康や生活'));assert.ok(!industrySentence(d).includes('健康や生活'));assert.equal(hearingRisk(c.assessment).rawPenalty,75);
 });

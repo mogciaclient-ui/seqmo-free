@@ -74,3 +74,14 @@ test('mail checks are never run while explicitly selected system inspection rema
  const result=await scanSite({...row,assessment:{inspection:{consented:true}}},config,async()=>{},{dependencies});
  assert.equal(calls,0);assert.equal(result.extendedChecks.mail,undefined);assert.equal(result.extendedChecks.inspection.status,'skipped');assert.ok(!result.tasks.some(task=>task.key==='mail'));
 });
+
+test('v4 excludes CMS lookups and plugin scanning, and runs optional inspection once after infrastructure',async()=>{
+ const dependencies=deps();let inspections=0,plugins=0,assessed=[];
+ dependencies.visit=async()=>({status:200,headers:{'content-type':'text/html'},body:'<html><head><meta name="generator" content="WordPress 6.2"></head></html>',url:new URL(row.url),certificate:{valid_to:new Date(Date.now()+86400000*200).toUTCString()}});
+ dependencies.inspect=async()=>({items:[{key:'cdn',value:'Test CDN',status:'確認済み'}],tasks:[]});
+ dependencies.assess=async declarations=>{assessed=declarations;return [];};
+ dependencies.wordpress=async()=>{plugins++;return {status:'completed',items:[]};};
+ dependencies.inspection=async(target,options)=>{inspections++;assert.equal(options.proxy,true);return {status:'skipped',items:[]};};
+ const result=await scanSite({...row,assessment:{systemHearingVersion:4,inspection:{consented:true}}},config,async()=>{},{dependencies});
+ assert.equal(inspections,1);assert.equal(plugins,0);assert.ok(!assessed.some(d=>d.key==='wordpress'));assert.equal(result.tasks.find(t=>t.key==='wordpress').state,'not_applicable');
+});

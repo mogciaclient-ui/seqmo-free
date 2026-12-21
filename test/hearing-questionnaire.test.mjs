@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { companyQuestions, systemQuestions, hearingVersion, legacySystemQuestions } from '../lib/assessment-schema.mjs';
+import { version3CompanyQuestions as companyQuestions, version3SystemQuestions as systemQuestions, legacySystemQuestions } from '../lib/assessment-schema.mjs';
 import { parseAnswers, parseHearingOther, assessmentContext, evaluateAssessment, hearingOnlyResult, assessmentSections } from '../lib/assessment.mjs';
 import { saveEntity } from '../lib/companies.mjs';
 import { reportDocumentHtml } from '../lib/pdf.mjs';
 import { memoryFirestore } from '../test-support/memory-firestore.mjs';
+const hearingVersion=3;
 const actor = { uid:'anonymous:test', email:'ログインなし' };
 const save = (db,kind,id,body) => saveEntity(kind,id,{respondent:'テスト回答者',hearingVersion,...body},actor,undefined,db);
 

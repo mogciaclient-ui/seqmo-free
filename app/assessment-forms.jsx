@@ -8,6 +8,7 @@ async function send(path,body) {
 }
 function QuestionField({ question, answer, other, compact = false }) {
   const q = question;
+  if(q.key==='systemType'&&answer==='HP')answer='ホームページ';
   const initial = q.multiple ? (Array.isArray(answer) ? answer.filter(v => q.options.includes(v)) : []) : q.options.includes(answer) ? answer : '';
   const [value,setValue] = useState(initial), [otherText,setOtherText] = useState(other || '');
   const change = next => {
@@ -20,8 +21,8 @@ function QuestionField({ question, answer, other, compact = false }) {
     change([...value.filter(v => !q.exclusive?.includes(v)),option]);
   };
   return <fieldset>
-    <legend>{compact ? '① システム用途' : q.title}</legend>
-    {!q.multiple ? <select aria-label={compact ? '① システム用途' : q.title} name={`hearing:${q.key}`} value={value} onChange={event=>change(event.target.value)}><option value="">選択してください</option>{q.options.map(option=><option key={option}>{option}</option>)}</select> : <div className="answer-options">{q.options.map(option => <label className="answer-option" key={option}><input type={q.multiple ? 'checkbox' : 'radio'} name={`hearing:${q.key}`} value={option} checked={q.multiple ? value.includes(option) : value === option} onChange={event => q.multiple ? toggle(option,event.target.checked) : change(option)} /><span>{option}</span></label>)}</div>}
+    <legend>{compact ? '① システム用途' : q.title}{q.required && '（必須）'}</legend>
+    {!q.multiple ? <select aria-label={compact ? '① システム用途' : q.title} name={`hearing:${q.key}`} required={q.required} value={value} onChange={event=>change(event.target.value)}><option value="">選択してください</option>{q.options.map(option=><option key={option}>{option}</option>)}</select> : <div className="answer-options">{q.options.map(option => <label className="answer-option" key={option}><input type={q.multiple ? 'checkbox' : 'radio'} name={`hearing:${q.key}`} value={option} required={q.required && value.length === 0 && option === q.options[0]} checked={q.multiple ? value.includes(option) : value === option} onChange={event => q.multiple ? toggle(option,event.target.checked) : change(option)} /><span>{option}</span></label>)}</div>}
     {q.other && otherSelected(value) && <label>その他の内容（任意）<textarea name={`hearingOther:${q.key}`} value={otherText} onChange={event => setOtherText(event.target.value)} rows={2} maxLength={500} placeholder="具体的な内容を入力してください" /><span className="small-text">500文字以内</span></label>}
   </fieldset>;
 }
@@ -39,7 +40,7 @@ export function EntityFields({ kind, entity, onUrlChange }) {
         {['usageType','introduced','users','importance'].map(name => entity?.[name] ? <input type="hidden" key={name} name={name} value={entity[name]} /> : null)}
       </>}
     </div>
-    <div className="entity-section-title hearing-title"><span>ヒアリング</span><h2>{company ? '企業全体のセキュリティ対策' : 'システムの利用・管理状況'}</h2><p>{company ? '3つの質問にお答えください。' : '用途に続いて、利用・管理状況について6つの質問にお答えください。'}</p></div>
+    <div className="entity-section-title hearing-title"><span>ヒアリング</span><h2>{company ? '企業全体のセキュリティ対策' : 'システムの利用・管理状況'}</h2><p>{company ? '2つの質問にお答えください。' : '用途に続いて、利用・管理状況について8つの質問にお答えください。'}</p></div>
     <Questions questions={company ? questions : questions.filter(q=>q.key!=='systemType')} answers={entity?.hearing} other={entity?.hearingOther} />
   </section>;
 }
