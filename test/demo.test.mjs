@@ -41,3 +41,32 @@ test('reset accepts only a newly started scan and cannot be undone by reopening 
  assert.equal(await saveDemoResult(fresh,db),true);assert.equal((await getDemoResult(db)).id,'new');
  assert.equal(await saveDemoResult(old,db),true);assert.equal((await getDemoResult(db)).id,'new');
 });
+
+test('demo replay preserves frozen partner rules, score and priority without retaining permission metadata',async()=>{
+ const {scopeReport}=await import('../lib/scope-report.mjs');const {reportRules}=await import('../lib/report-rules.mjs');
+ let stored;
+ const ref={get:async()=>({data:()=>stored})};
+ const db={collection:()=>({doc:()=>ref}),runTransaction:async run=>run({get:async()=>({data:()=>stored}),set:(_ref,value)=>{stored=structuredClone(value);}})};
+ const first=scan();first.assessment.companyHearingVersion=4;first.assessment.systemHearingVersion=4;
+ first.assessment.reportPartner='support-center';first.assessment.reportRulesSnapshot=structuredClone(reportRules('support-center'));
+ first.assessment.reportRulesSnapshot.thresholds={safe:95,caution:70};
+ first.assessment.inspection={grant:{token:'private-grant'}};first.result.issues=[{id:'legacy-tls',level:'high'}];
+ const original=scopeReport(first);assert.equal(original.priority.key,'network');
+ assert.equal(await saveDemoResult(first,db),true);const saved=await getDemoResult(db),replay=scopeReport(saved);
+ assert.deepEqual(saved.assessment.reportRulesSnapshot,first.assessment.reportRulesSnapshot);assert.equal(saved.assessment.reportPartner,'support-center');assert.equal(saved.assessment.mode,'external');
+ assert.equal(replay.score,original.score);assert.equal(replay.label,original.label);assert.equal(replay.priority.key,original.priority.key);assert.deepEqual(replay.actions,original.actions);
+ assert.equal(saved.assessment.actor,undefined);assert.equal(saved.assessment.inspection,undefined);assert.equal(saved.cancelToken,undefined);
+ first.assessment.reportRulesSnapshot.thresholds.safe=0;assert.equal(saved.assessment.reportRulesSnapshot.thresholds.safe,95);
+});
+
+test('older v4 demo snapshots recover frozen rules read-only from the matching original diagnosis',async()=>{
+ const {demoSnapshot}=await import('../lib/demo.mjs');const {scopeReport}=await import('../lib/scope-report.mjs');const {reportRules}=await import('../lib/report-rules.mjs');
+ const original=scan();original.id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';original.assessment.companyHearingVersion=4;original.assessment.systemHearingVersion=4;
+ original.assessment.reportPartner='support-center';original.assessment.reportRulesSnapshot=structuredClone(reportRules('support-center'));original.result.issues=[{id:'legacy-tls',level:'high'}];
+ const saved=demoSnapshot(original);delete saved.assessment.reportRulesSnapshot;delete saved.assessment.reportPartner;delete saved.assessment.mode;
+ let source=original;
+ const database={collection:name=>({doc:id=>({get:async()=>({data:()=>name==='seqmo_demo'?{scan:saved}:source})})})};
+ const replay=await getDemoResult(database);assert.equal(scopeReport(replay).priority.key,'network');assert.deepEqual(replay.assessment.reportRulesSnapshot,original.assessment.reportRulesSnapshot);assert.equal(replay.assessment.actor,undefined);assert.equal(replay.cancelToken,undefined);
+ assert.equal(saved.assessment.reportRulesSnapshot,undefined,'read-only recovery must not mutate stored data');
+ source=undefined;assert.deepEqual(await getDemoResult(database),saved,'expired originals must not invent partner rules');
+});

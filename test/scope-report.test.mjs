@@ -45,10 +45,10 @@ test('hearing rules implement all answer states and unknown differs from unanswe
 });
 test('certificate errors and exposed configuration force action even above 80',()=>{
  const scan=scopeFixture();Object.assign(scan.assessment.companyHearing,{securityMeasures:['UTM・ファイアウォール']});Object.assign(scan.assessment.systemHearing,{manager:'自社',securityMaintenance:'定期的に実施',incidentSupport:'保守契約あり',vendorContact:'つく'});
- scan.result.extendedChecks={inspection:{status:'completed'}};assert.equal(scopeReport(scan).score,97);assert.equal(scopeReport(scan).label,'安心');
+ scan.result.extendedChecks={inspection:{status:'completed',items:[{key:'/.env',status:'未検出'}]}};assert.equal(scopeReport(scan).score,97);assert.equal(scopeReport(scan).label,'安心');
  scan.result.issues=[{id:'certificate',level:'high'}];assert.equal(scopeReport(scan).score,82);assert.equal(scopeReport(scan).label,'要対応');
  scan.result.issues=[{id:'config-file',category:'公開ファイル',level:'high'}];assert.equal(scopeReport(scan).score,87);assert.equal(scopeReport(scan).label,'要対応');
- scan.result.extendedChecks.inspection.status='partial';assert.equal(state(scan,'inspection'),'bad');scan.result.issues=[];assert.equal(state(scan,'inspection'),'unknown');
+ scan.result.extendedChecks.inspection.status='partial';scan.result.extendedChecks.inspection.items[0].status='未確認';assert.equal(state(scan,'inspection'),'bad');scan.result.issues=[];assert.equal(state(scan,'inspection'),'unknown');
 });
 test('priorities, analogy and actions share one rule table, support partner and freeze at reception',()=>{
  const scan=scopeFixture(),before=structuredClone(scan);const v=scopeReport(scan);assert.equal(v.priority.key,v.actions[0].key);assert.equal(v.priority.key,'support');assert.ok(v.analogy.includes('鍵屋'));assert.ok(v.actions.length<=3);assert.deepEqual(scan,before);
@@ -200,5 +200,22 @@ test('arbitrary industry names cannot select inherited category properties',asyn
  for(const industry of ['constructor','__proto__']){
   scan.assessment.company.industry=industry;scan.result.analysis={format:'industry-classification-v2',industry,industryGroup:industry};assert.equal(scopeReport(scan).industryText,'');
   const result=await classifyIndustryReport({}, {assessment:scan.assessment,cache:industryCache(memoryFirestore()),config:null});assert.equal(result.industryGroup,'その他');
+ }
+});
+
+test('zero, one, two and many problems always yield three distinct prioritized actions',()=>{
+ for(const count of [0,1,2,3,4]){
+  const scan=scopeFixture();scan.assessment.companyHearing.securityMeasures=['UTM・ファイアウォール'];
+  Object.assign(scan.assessment.systemHearing,{manager:'自社',securityMaintenance:'定期的に実施',incidentSupport:'保守契約あり',vendorContact:'つく',serverLocation:'レンタルサーバー'});
+  if(count>0)scan.assessment.companyHearing.securityMeasures=['特になし'];
+  if(count>1)scan.assessment.systemHearing.manager='管理者不在';
+  if(count>2)scan.assessment.systemHearing.securityMaintenance='実施していない';
+  if(count>3)scan.assessment.systemHearing.incidentSupport='対応先なし';
+  for(const rules of [reportRules(),{...structuredClone(reportRules()),fallbackActions:[]},{...structuredClone(reportRules()),version:'scope-v3',fallbackActions:undefined}]){
+   const v=scopeReport(scan,{rules});assert.equal(v.counts.bad,count);assert.equal(v.actions.length,3);assert.equal(new Set(v.actions.map(i=>i.title)).size,3);
+   if(v.priority)assert.equal(v.actions[0].key,v.priority.key);
+   if(count===0)assert.deepEqual(v.actions.map(i=>i.key),['cms','update-owner','update-verification']);
+  }
+  for(const html of [customerReportHtml(scan),reportHtml(scan)])assert.equal((html.match(/<li><h3>/g) || []).length,3);
  }
 });

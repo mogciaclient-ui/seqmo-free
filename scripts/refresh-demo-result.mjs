@@ -1,3 +1,4 @@
+import {demoSnapshot} from '../lib/demo.mjs';
 // Explicit, compare-and-swap replacement after a verified fresh live diagnosis.
 // Auth tokens and diagnostic bodies are never printed.
 import {execFileSync} from 'node:child_process';
@@ -39,8 +40,7 @@ if(current.data.scan?.id===values.scan){console.log(JSON.stringify({updated:fals
 if(current.data.scan?.id!==values.expected)throw Error('Saved result changed; no update made.');
 const {data:scan}=await read(`seqmo_scans/${values.scan}`);
 if(!matchesDemo(scan)||scan.started<=current.data.savedAt||scan.result?.completion?.status!=='complete'||scan.result?.extendedChecks?.assets?.status!=='completed'||!scan.result.tasks.some(t=>t.key==='assets'&&t.state==='completed'))throw Error('Fresh matching diagnosis is not fully complete; no update made.');
-const {company,system,companyHearing,systemHearing,companyHearingVersion,systemHearingVersion,companyHearingOther,systemHearingOther}=scan.assessment;
-const snapshot={id:scan.id,url:scan.url,state:'completed',result:scan.result,assessment:{company,system,companyHearing,systemHearing,companyHearingVersion,systemHearingVersion,companyHearingOther,systemHearingOther}};
+const snapshot=demoSnapshot(scan);
 if(values.apply){
  const data={savedAt:Date.now(),scan:snapshot,replacedScanId:values.expected};
  const response=await network(base+'seqmo_demo/seqmo-v1?currentDocument.updateTime='+encodeURIComponent(current.updateTime),{method:'PATCH',headers,body:JSON.stringify({fields:encode(data).mapValue.fields}),signal:AbortSignal.timeout(20000)});

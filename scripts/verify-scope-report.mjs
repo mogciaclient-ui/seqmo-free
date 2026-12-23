@@ -61,7 +61,7 @@ try{
  await capture.screenshot({path:'public/result-sample.png',fullPage:true});await capture.close();
  const green=structuredClone(scan);green.assessment.companyHearing.securityMeasures=['UTM・ファイアウォール'];Object.assign(green.assessment.systemHearing,{manager:'自社',securityMaintenance:'定期的に実施',incidentSupport:'保守契約あり',vendorContact:'つく',serverLocation:'レンタルサーバー'});
  await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8"><style>body{margin:0}${customerReportCss}${scopeReportCss}</style>${customerReportHtml(green)}</html>`);
- assert.equal(await page.locator('.cr-area-good').count(),2);assert.equal(await page.locator('.cr-area-good').first().evaluate(area=>getComputedStyle(area).borderTopColor),'rgb(31, 122, 77)');
+ assert.equal(await page.locator('.cr-area-good').count(),2);assert.equal(await page.locator('.cr-action-list li').count(),3);assert.equal(await page.locator('.cr-area-good').first().evaluate(area=>getComputedStyle(area).borderTopColor),'rgb(31, 122, 77)');
  assert.equal(await page.locator('.cr-sharing a').innerText(),'PDFで保存して送る');
  await page.screenshot({path:`${out}/report-green.png`,fullPage:true});
  const hospital=hospitalReviewFixture();
@@ -79,9 +79,20 @@ try{
   assert.ok(!(await page.locator('#report-protections').innerText()).includes('通信の暗号化'));
   await page.screenshot({path:`${out}/hospital-${width}.png`,fullPage:true});
  }
- for(const [name,change] of [['hospital-review',row=>Object.assign(row,hospital)],['recognized-industry',row=>{row.assessment.company.industry='訪問介護';row.result.analysis={format:'industry-classification-v2',industry:'訪問介護',industryGroup:'介護・福祉'};}],['vendor-available',row=>{Object.assign(row,green);}],['standard',()=>{}],['partial',row=>{row.result.coverage=false;row.result.good=[];row.result.completion={status:'partial'};}],['hearing',row=>{row.assessment.mode='hearing';}],['exposed',row=>{row.result.issues=[{id:'fixture-config',category:'公開ファイル',title:'検証用の公開ファイル',evidence:'架空の検出根拠',level:'high'}];}]]){
+ const unconfirmed=structuredClone(green);unconfirmed.result.extendedChecks={inspection:{status:'completed',items:[{key:'/.env',status:'未確認'},{key:'/admin/',status:'要確認'}]}};
+ const ports=structuredClone(green);ports.result.extendedChecks={inspection:{status:'completed',items:[{key:'/.env',status:'未検出'},{key:'/admin/',status:'アクセス制限'},{key:'port-22',status:'要確認'}]}};ports.result.issues=[{id:'public-port-22',category:'公開サービス',level:'low',title:'TCP 22への接続が外部から成立しました',evidence:'架空の接続結果です。実際の外部通信は行っていません。'}];
+ for(const [name,row,expected] of [['inspection-unconfirmed',unconfirmed,'未確認・公開候補あり（要確認）'],['port-only',ports,'問題なし・確認した範囲で公開なし']]){
+  for(const width of [390,1280]){
+   await page.setViewportSize({width,height:1000});await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8"><style>body{margin:0}${customerReportCss}${scopeReportCss}</style>${customerReportHtml(row)}</html>`);
+   const inspection=page.locator('.cr-scope-area li').filter({has:page.getByRole('heading',{name:'設定ファイル・管理画面',exact:true})});
+   assert.ok((await inspection.innerText()).includes(expected));assert.equal(await page.locator('.cr-action-list li').count(),3);
+   assert.equal(await page.locator('.cr-label').innerText(),'安心');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await page.screenshot({path:`${out}/${name}-${width}.png`,fullPage:true});
+  }
+ }
+ for(const [name,change] of [['inspection-unconfirmed',row=>Object.assign(row,unconfirmed)],['port-only',row=>Object.assign(row,ports)],['hospital-review',row=>Object.assign(row,hospital)],['recognized-industry',row=>{row.assessment.company.industry='訪問介護';row.result.analysis={format:'industry-classification-v2',industry:'訪問介護',industryGroup:'介護・福祉'};}],['vendor-available',row=>{Object.assign(row,green);}],['standard',()=>{}],['partial',row=>{row.result.coverage=false;row.result.good=[];row.result.completion={status:'partial'};}],['hearing',row=>{row.assessment.mode='hearing';}],['exposed',row=>{row.result.issues=[{id:'fixture-config',category:'公開ファイル',title:'検証用の公開ファイル',evidence:'架空の検出根拠',level:'high'}];}]]){
   const row=structuredClone(scan);change(row);await writeFile(`${out}/${name}.html`,reportDocumentHtml(row));
   const pdf=await generatePdf(row);assert.equal(pdf.subarray(0,4).toString(),'%PDF');await writeFile(`${out}/${name}.pdf`,pdf);
  }
- assert.deepEqual(errors,[]);console.log('PASS: required fields, exclusive choices, no contacts, 11 map items, 11 answers, 4 widths without overflow, 7 PDFs, hospital TLS/score/medical regressions, SVG status icons, revised copy, colored areas/badges, PDF-only sharing and sample screenshot. All API calls mocked.');
+ assert.deepEqual(errors,[]);console.log('PASS: required fields, exclusive choices, no contacts, 11 map items, 11 answers, 4 widths without overflow, 9 PDFs, unknown inspection/port separation and three-action regressions, hospital TLS/score/medical regressions, SVG status icons, revised copy, colored areas/badges, PDF-only sharing and sample screenshot. All API calls mocked.');
 }finally{await browser.close();}
