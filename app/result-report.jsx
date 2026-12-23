@@ -6,6 +6,6 @@ import { customerReportCss, scopeReportCss } from '../lib/customer-report-style.
 export function ResultReport({ scan, homeHref = '/', pdfHref, children }) {
   return <><Header homeHref={homeHref}>{children}<PdfDownload href={pdfHref || `/api/scans/${scan.id}/pdf`} /></Header>
     <style>{customerReportCss+scopeReportCss}</style>
-    <div dangerouslySetInnerHTML={{ __html: customerReportHtml(scan,{pdfHref:pdfHref || `/api/scans/${scan.id}/pdf`,consultationUrl:process.env.SEQMO_CONSULTATION_URL}) }} />
+    <div dangerouslySetInnerHTML={{ __html: customerReportHtml(scan,{pdfHref:pdfHref || `/api/scans/${scan.id}/pdf`}) }} />
   </>;
 }
