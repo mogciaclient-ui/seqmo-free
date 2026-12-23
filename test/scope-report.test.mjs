@@ -10,7 +10,7 @@ import {parseAnswers,assessmentContext} from '../lib/assessment.mjs';
 import {classifyIndustryReport} from '../lib/industry-classification.mjs';
 import {industryCache} from '../lib/industry-cache.mjs';
 import {memoryFirestore} from '../test-support/memory-firestore.mjs';
-import {scopeFixture} from '../test-support/scope-sample.mjs';
+import {scopeFixture,hospitalReviewFixture} from '../test-support/scope-sample.mjs';
 const state=(scan,key)=>scopeReport(scan).items.find(i=>i.key===key).status;
 test('version 4 has 11 questions, removed options, and server-enforced required answers',()=>{
  assert.equal(hearingVersion,4);assert.equal(companyQuestions.length+systemQuestions.length,11);
@@ -129,7 +129,7 @@ test('Web and PDF remove internal copy, attribution tags and repeated conclusion
  for(const html of [customerReportHtml(scan),reportHtml(scan)]){
   assert.doesNotMatch(html,/に例えられます|回答と公開情報を理解するため|実際の侵入や情報漏えいを確認したものではありません|cr-map-note|cr-map-conclusion|制作会社との連絡は公開サイトの欄|問題なしは満点|CMS・プラグインは採点対象外|（回答）|相談窓口|準備中/);
   assert.ok(html.includes('class="cr-analogy-meaning">つまり、'));
-  assert.ok(html.includes('class="cr-scope-area cr-area-bad"'));assert.ok(html.includes('class="cr-area-badge cr-state-good"'));
+  assert.ok(html.includes('class="cr-scope-area cr-area-bad"'));assert.ok(html.includes('class="cr-area-badge"'));
   assert.ok(html.includes('class="cr-score-breakdown">公開サイト 35/40点・社内 0/60点</p>'));
   assert.doesNotMatch(html,/<small>(技術チェック|ヒアリング|対象外)<\/small>/);
  }
@@ -144,4 +144,61 @@ test('v1 saved snapshots receive copy corrections while preserving scores, thres
  const before=structuredClone(scan),v=scopeReport(scan);assert.equal(v.score,40);assert.equal(v.label,'安心');assert.equal(v.priority.key,'network');assert.equal(v.analogy,reportRules().items.find(i=>i.key==='network').analogy);assert.ok(v.industryText.includes('鍵をかけずに'));assert.equal(v.conclusion,reportRules().conclusions['OK:NG']);
  for(const html of [customerReportHtml(scan),reportHtml(scan)])assert.doesNotMatch(html,/OLD_ANALOGY|OLD_NOTE|OLD_INDUSTRY|OLD_CONCLUSION/);
  assert.deepEqual(scan,before);
+});
+
+test('legacy TLS is a transport problem in scores, the map, protections and saved reports',()=>{
+ const scan=hospitalReviewFixture(),before=structuredClone(scan),v=scopeReport(scan);
+ const old=structuredClone(scan);old.result.issues=old.result.issues.filter(i=>i.id!=='legacy-tls');assert.equal(scopeReport(old).score,58);assert.equal(scopeReport(old).publicScore,25);
+ assert.equal(v.score,43);assert.equal(v.publicScore,10);assert.equal(v.internalScore,33);assert.equal(v.label,'要対応');
+ const transport=v.items.find(i=>i.key==='transport');assert.equal(transport.status,'bad');assert.equal(transport.detail,'古い暗号方式でも接続できる');
+ for(const html of [customerReportHtml(scan),reportHtml(scan)]){
+  const protections=html.match(/<section class="cr-section" id="report-protections">([\s\S]*?)<\/section>/)?.[1] || '';
+  assert.doesNotMatch(protections,/通信の暗号化・証明書|HTTPS・証明書有効/);
+  assert.ok(html.includes('課題あり</strong>・古い暗号方式でも接続できる'));
+ }
+ assert.equal(completeReport(scan,scan.result).score,43);assert.equal(customerReport(scan).score,43);assert.ok(!customerReport(scan).good.some(text=>text.includes('通信の暗号化')));assert.deepEqual(scan,before);
+});
+test('hospital, clinic and dentistry get the medical category even with a stale cache and without an AI call',async()=>{
+ for(const industry of ['病院','クリニック','歯科','歯科医院','  病院  ']){
+  const scan=scopeFixture();scan.assessment.company.industry=industry;const cache=industryCache(memoryFirestore());await cache.set(industry.trim(),'その他');
+  const result=await classifyIndustryReport({}, {assessment:scan.assessment,cache,config:null,request:async()=>{throw Error('must not call AI');}});
+  assert.equal(result.industryGroup,'医療');assert.equal(await cache.get(industry.trim()),'医療');
+  scan.result.analysis=result;assert.equal(scopeReport(scan).industryText,'医療の場合：患者さんのカルテ棚に鍵をかけずに、診察室を空けているような状態です。');
+ }
+});
+test('priority impact follows the item and only adds patient or payment wording when those data were reported',()=>{
+ const scan=hospitalReviewFixture(),v=scopeReport(scan);assert.equal(v.priority.key,'network');
+ assert.equal(v.priority.impact,'社内のPCが乗っ取られると、患者さんや取引先の情報・決済情報が外に漏れたり、業務が止まったりするおそれがあります。');
+ assert.deepEqual(v.priority.evidence,['社内の対策：特になし（UTMなし）','取り扱う情報：個人情報・決済情報','停止時の影響：大きく影響する']);
+ assert.doesNotMatch(v.priority.evidence.join(''),/根拠：|ヒアリング|優先順位|反映しています/);
+ scan.assessment.systemHearing.information=['公開情報のみ'];assert.doesNotMatch(scopeReport(scan).priority.impact,/患者さん|決済情報/);
+ scan.assessment.company.industry='小売業';scan.result.analysis={format:'industry-classification-v2',industry:'小売業',industryGroup:'小売・EC'};scan.assessment.systemHearing.information=['個人情報'];assert.ok(scopeReport(scan).priority.impact.includes('お客様の情報'));assert.ok(!scopeReport(scan).priority.impact.includes('患者さん'));
+ const impacts=new Set();for(const rule of reportRules().items.filter(i=>i.key!=='cms'))assert.ok(reportRules().priorityImpacts[rule.key]);
+ for(const key of ['network','maintenance','support']){const rules=structuredClone(reportRules());rules.actionPriorities={[key]:10000};scan.assessment.systemHearing.incidentSupport='対応先なし';impacts.add(scopeReport(scan,{rules}).priority.impact);}assert.equal(impacts.size,3);
+});
+test('browser setting copy distinguishes unset, partly set, all set and unconfirmed',()=>{
+ const scan=scopeFixture(),names=['Content-Security-Policy','フレーム表示制限','X-Content-Type-Options','Referrer-Policy','HSTS'];
+ const detail=()=>scopeReport(scan).items.find(i=>i.key==='browser').detail;
+ for(const [missing,expected] of [[5,'5項目すべて未設定'],[3,'5項目中2項目のみ設定'],[1,'5項目中4項目のみ設定']]){scan.result.issues=[{id:'headers',evidence:'HTTPS応答で未検出の設定: '+names.slice(0,missing).join('、')}];assert.equal(detail(),expected);}
+ scan.result.issues=[];assert.equal(detail(),'5項目すべて設定済み');scan.result.coverage=false;assert.equal(scopeReport(scan).items.find(i=>i.key==='browser').status,'unknown');
+});
+test('status symbols are SVG paths in both formats and the partial banner is absent',()=>{
+ for(const html of [customerReportHtml(hospitalReviewFixture()),reportHtml(hospitalReviewFixture())]){
+  assert.doesNotMatch(html,/[✓✕]|一部の確認が未完了です/);
+  for(const state of ['good','bad','unknown'])assert.ok(html.includes(`data-status="${state}"`));
+  assert.ok(html.includes('viewBox="0 0 24 24"'));assert.ok(html.includes('<path d="M5 5l14 14M19 5L5 19"'));
+  assert.ok(html.includes('cr-report-end'));assert.ok(html.includes('cr-technical-details'));
+ }
+});
+test('scope-v2 snapshots also receive new impact and medical copy while keeping partner order and thresholds',()=>{
+ const scan=hospitalReviewFixture();const rules=structuredClone(reportRules('support-center'));rules.version='scope-v2-support-center';delete rules.priorityImpacts;delete rules.priorityAnswerFields;delete rules.industryAliases;delete rules.industryPeople;rules.copy.impact='OLD_GENERIC';scan.assessment.reportRulesSnapshot=rules;
+ const before=structuredClone(scan),v=scopeReport(scan);assert.equal(v.score,43);assert.equal(v.priority.key,'network');assert.ok(v.priority.impact.includes('患者さん'));assert.ok(v.industryText.startsWith('医療の場合：'));assert.deepEqual(scan,before);
+});
+
+test('arbitrary industry names cannot select inherited category properties',async()=>{
+ const scan=scopeFixture();
+ for(const industry of ['constructor','__proto__']){
+  scan.assessment.company.industry=industry;scan.result.analysis={format:'industry-classification-v2',industry,industryGroup:industry};assert.equal(scopeReport(scan).industryText,'');
+  const result=await classifyIndustryReport({}, {assessment:scan.assessment,cache:industryCache(memoryFirestore()),config:null});assert.equal(result.industryGroup,'その他');
+ }
 });

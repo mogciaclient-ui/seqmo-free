@@ -2,7 +2,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
-import {scopeFixture} from '../test-support/scope-sample.mjs';
+import {scopeFixture,hospitalReviewFixture} from '../test-support/scope-sample.mjs';
 import {customerReportHtml} from '../lib/customer-report.mjs';
 import {customerReportCss,scopeReportCss} from '../lib/customer-report-style.mjs';
 import {generatePdf,reportDocumentHtml} from '../lib/pdf.mjs';
@@ -40,6 +40,9 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`report overflow ${width}`);
   assert.equal(await page.locator('.cr-scope-area li').count(),11);assert.equal(await page.locator('.cr-action-list li').count(),3);
   assert.equal(await page.locator('.cr-area-badge').count(),6);
+  assert.equal(await page.locator('.cr-state-symbol svg.cr-status-icon').count(),11);
+  assert.equal(await page.locator('.cr-legend svg.cr-status-icon').count(),3);
+  assert.deepEqual(await page.locator('.cr-area-badge').first().evaluate(badge=>[getComputedStyle(badge).backgroundColor,getComputedStyle(badge).color]),['rgb(179, 38, 30)','rgb(255, 255, 255)']);
   assert.equal(await page.locator('.cr-scope-area small,.cr-industry-context,.cr-map-conclusion,.cr-map-note').count(),0);
   assert.equal(await page.locator('.cr-analogy-meaning').innerText(),'つまり、システムが止まったときに、直しを頼める相手が決まっていません。');
   assert.equal(await page.locator('.cr-sharing a').count(),1);
@@ -48,7 +51,7 @@ try{
   assert.equal(await page.locator('.cr-sharing').getByRole('link',{name:/相談/}).count(),0);
   assert.equal(await page.locator('.cr-score-breakdown').innerText(),'公開サイト 35/40点・社内 0/60点');
   const colors=await page.locator('.cr-scope-area').evaluateAll(areas=>areas.map(area=>getComputedStyle(area).borderTopColor));
-  assert.deepEqual(colors,['rgb(211, 94, 72)','rgb(211, 94, 72)']);
+  assert.deepEqual(colors,['rgb(179, 38, 30)','rgb(179, 38, 30)']);
   await page.getByText('ヒアリングの回答と補足を見る',{exact:true}).click();assert.equal(await page.locator('.cr-hearing-row').count(),11);
   await page.getByText('ヒアリングの回答と補足を見る',{exact:true}).click();
   await page.screenshot({path:`${out}/report-${width}.png`,fullPage:true});
@@ -58,12 +61,27 @@ try{
  await capture.screenshot({path:'public/result-sample.png',fullPage:true});await capture.close();
  const green=structuredClone(scan);green.assessment.companyHearing.securityMeasures=['UTM・ファイアウォール'];Object.assign(green.assessment.systemHearing,{manager:'自社',securityMaintenance:'定期的に実施',incidentSupport:'保守契約あり',vendorContact:'つく',serverLocation:'レンタルサーバー'});
  await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8"><style>body{margin:0}${customerReportCss}${scopeReportCss}</style>${customerReportHtml(green)}</html>`);
- assert.equal(await page.locator('.cr-area-good').count(),2);assert.equal(await page.locator('.cr-area-good').first().evaluate(area=>getComputedStyle(area).borderTopColor),'rgb(58, 149, 107)');
+ assert.equal(await page.locator('.cr-area-good').count(),2);assert.equal(await page.locator('.cr-area-good').first().evaluate(area=>getComputedStyle(area).borderTopColor),'rgb(31, 122, 77)');
  assert.equal(await page.locator('.cr-sharing a').innerText(),'PDFで保存して送る');
  await page.screenshot({path:`${out}/report-green.png`,fullPage:true});
- for(const [name,change] of [['recognized-industry',row=>{row.assessment.company.industry='訪問介護';row.result.analysis={format:'industry-classification-v2',industry:'訪問介護',industryGroup:'介護・福祉'};}],['vendor-available',row=>{Object.assign(row,green);}],['standard',()=>{}],['partial',row=>{row.result.coverage=false;row.result.good=[];row.result.completion={status:'partial'};}],['hearing',row=>{row.assessment.mode='hearing';}],['exposed',row=>{row.result.issues=[{id:'fixture-config',category:'公開ファイル',title:'検証用の公開ファイル',evidence:'架空の検出根拠',level:'high'}];}]]){
+ const hospital=hospitalReviewFixture();
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:1000});
+  await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8"><style>body{margin:0}${customerReportCss}${scopeReportCss}</style>${customerReportHtml(hospital)}</html>`);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`hospital overflow ${width}`);
+  assert.equal(await page.locator('.cr-donut>div').innerText(),'43\n/ 100');
+  assert.ok((await page.locator('.cr-priority').innerText()).includes('患者さんや取引先の情報・決済情報'));
+  assert.equal(await page.locator('.cr-industry-context').innerText(),'医療の場合：患者さんのカルテ棚に鍵をかけずに、診察室を空けているような状態です。');
+  assert.equal(await page.locator('.cr-empty[role=status]').count(),0);
+  const transport=page.locator('.cr-scope-area li').filter({has:page.getByRole('heading',{name:'通信の暗号化・証明書',exact:true})});
+  assert.ok((await transport.innerText()).includes('古い暗号方式でも接続できる'));
+  assert.equal(await transport.locator('svg[data-status=bad]').count(),1);
+  assert.ok(!(await page.locator('#report-protections').innerText()).includes('通信の暗号化'));
+  await page.screenshot({path:`${out}/hospital-${width}.png`,fullPage:true});
+ }
+ for(const [name,change] of [['hospital-review',row=>Object.assign(row,hospital)],['recognized-industry',row=>{row.assessment.company.industry='訪問介護';row.result.analysis={format:'industry-classification-v2',industry:'訪問介護',industryGroup:'介護・福祉'};}],['vendor-available',row=>{Object.assign(row,green);}],['standard',()=>{}],['partial',row=>{row.result.coverage=false;row.result.good=[];row.result.completion={status:'partial'};}],['hearing',row=>{row.assessment.mode='hearing';}],['exposed',row=>{row.result.issues=[{id:'fixture-config',category:'公開ファイル',title:'検証用の公開ファイル',evidence:'架空の検出根拠',level:'high'}];}]]){
   const row=structuredClone(scan);change(row);await writeFile(`${out}/${name}.html`,reportDocumentHtml(row));
   const pdf=await generatePdf(row);assert.equal(pdf.subarray(0,4).toString(),'%PDF');await writeFile(`${out}/${name}.pdf`,pdf);
  }
- assert.deepEqual(errors,[]);console.log('PASS: required fields, exclusive choices, no contacts, 11 map items, 11 answers, 4 widths without overflow, 6 PDFs, revised copy, colored areas/badges, PDF-only sharing and sample screenshot. All API calls mocked.');
+ assert.deepEqual(errors,[]);console.log('PASS: required fields, exclusive choices, no contacts, 11 map items, 11 answers, 4 widths without overflow, 7 PDFs, hospital TLS/score/medical regressions, SVG status icons, revised copy, colored areas/badges, PDF-only sharing and sample screenshot. All API calls mocked.');
 }finally{await browser.close();}
