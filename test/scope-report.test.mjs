@@ -47,7 +47,7 @@ test('certificate errors and exposed configuration force action even above 80',(
  const scan=scopeFixture();Object.assign(scan.assessment.companyHearing,{securityMeasures:['UTM・ファイアウォール']});Object.assign(scan.assessment.systemHearing,{manager:'自社',securityMaintenance:'定期的に実施',incidentSupport:'保守契約あり',vendorContact:'つく'});
  scan.result.extendedChecks={inspection:{status:'completed',items:[{key:'/.env',status:'未検出'}]}};assert.equal(scopeReport(scan).score,97);assert.equal(scopeReport(scan).label,'安心');
  scan.result.issues=[{id:'certificate',level:'high'}];assert.equal(scopeReport(scan).score,82);assert.equal(scopeReport(scan).label,'要対応');
- scan.result.issues=[{id:'config-file',category:'公開ファイル',level:'high'}];assert.equal(scopeReport(scan).score,87);assert.equal(scopeReport(scan).label,'要対応');
+ scan.result.issues=[{id:'config-file',category:'公開ファイル',level:'high',confidence:'確定'}];assert.equal(scopeReport(scan).score,87);assert.equal(scopeReport(scan).label,'要対応');
  scan.result.extendedChecks.inspection.status='partial';scan.result.extendedChecks.inspection.items[0].status='未確認';assert.equal(state(scan,'inspection'),'bad');scan.result.issues=[];assert.equal(state(scan,'inspection'),'unknown');
 });
 test('priorities, analogy and actions share one rule table, support partner and freeze at reception',()=>{
@@ -108,7 +108,7 @@ test('analogies follow the first priority, have one plain meaning, and use the n
   const custom=structuredClone(reportRules());custom.actionPriorities={[rule.key]:10000};
   // Make every scored answer a problem so each priority can be exercised.
   Object.assign(scan.assessment.systemHearing,{vendorContact:'つかない',serverLocation:'社内のサーバー'});
-  scan.result.issues=[{id:'certificate'},{id:'headers'},{category:'公開ファイル',id:'fixture'}];scan.result.expiries[0].date='2026-12-22';
+  scan.result.issues=[{id:'certificate'},{id:'headers'},{category:'公開ファイル',id:'fixture',confidence:'確定'}];scan.result.expiries[0].date='2026-12-22';
   const v=scopeReport(scan,{rules:custom});assert.equal(v.priority.key,rule.key);assert.equal(v.analogy,rule.analogy);assert.equal(v.analogyMeaning,rule.meaning);
   assert.ok(v.analogy.endsWith('家です。'));assert.ok(v.analogyMeaning.startsWith('つまり、'));assert.notEqual(v.priority.action,v.actions[0].text);assert.ok(v.priority.action.includes('詳しくは下の対策'));
  }

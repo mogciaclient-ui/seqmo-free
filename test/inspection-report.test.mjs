@@ -34,11 +34,21 @@ test('TCP 22 findings remain in technical details without becoming file exposure
  for(const html of [customerReportHtml(scan),reportHtml(scan)])assert.ok(html.includes('TCP 22への接続が外部から成立しました'));
  assert.equal(completeReport(scan,scan.result).score,97);
 });
-test('file exposure findings still reduce the inspection score and force action, including partial results',async()=>{
- const inspection=await inspect('file');assert.ok(inspection.issues.some(i=>i.category==='公開ファイル'));
+test('HEAD file candidates stay unconfirmed without a forced verdict and retain their evidence',async()=>{
+ const inspection=await inspect('file');assert.ok(inspection.issues.some(i=>i.category==='公開ファイル'&&i.confidence==='可能性あり'));
  const scan=healthy();scan.result.extendedChecks={inspection};scan.result.issues=inspection.issues;
  for(const state of ['completed','partial']){
-  inspection.status=state;const v=scopeReport(scan);assert.equal(v.items.find(i=>i.key==='inspection').status,'bad');assert.equal(v.score,87);assert.equal(v.label,'要対応');assert.equal(v.forced,true);
+  inspection.status=state;const v=scopeReport(scan);assert.equal(v.items.find(i=>i.key==='inspection').status,'unknown');assert.equal(v.score,92);assert.equal(v.label,'安心');assert.equal(v.forced,false);
+  assert.equal(v.items.find(i=>i.key==='inspection').detail,'公開候補あり（要確認）');
+  assert.equal(completeReport(scan,scan.result).score,92);
+  for(const html of [customerReportHtml(scan),reportHtml(scan)]){assert.ok(html.includes('公開候補あり（要確認）'));assert.ok(html.includes('本文のダウンロードは未実施'));assert.ok(!html.includes('課題あり</strong>・公開あり'));}
+ }
+});
+test('only explicitly confirmed file findings force action, even when candidate or partial results coexist',()=>{
+ const scan=healthy();scan.result.extendedChecks={inspection:{status:'partial',items:[{key:'/admin/',status:'要確認'}]}};
+ for(const confidence of [undefined,'可能性あり','可能性が高い','未確認','確定','confirmed']){
+  scan.result.issues=[{id:'file-fixture',category:'公開ファイル',confidence}];const confirmed=['確定','confirmed'].includes(confidence);const v=scopeReport(scan);
+  assert.equal(v.forced,confirmed);assert.equal(v.items.find(i=>i.key==='inspection').status,confirmed?'bad':'unknown');assert.equal(v.score,confirmed?87:92);
  }
 });
 test('empty or failed inspection data are unknown, while confirmed negative paths are evaluated independently of TCP',()=>{

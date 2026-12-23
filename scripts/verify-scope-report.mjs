@@ -1,10 +1,11 @@
 // Synthetic data only. All form API requests are intercepted; no diagnoses run.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {scopeFixture,hospitalReviewFixture} from '../test-support/scope-sample.mjs';
 import {customerReportHtml} from '../lib/customer-report.mjs';
 import {customerReportCss,scopeReportCss} from '../lib/customer-report-style.mjs';
+import {issueAnchorFragment} from '../lib/finding-anchor.mjs';
 import {generatePdf,reportDocumentHtml} from '../lib/pdf.mjs';
 const base=process.env.SEQMO_TEST_BASE || 'http://127.0.0.1:3138';
 assert.match(base,/^http:\/\/(localhost|127\.0\.0\.1):\d+$/);
@@ -90,9 +91,33 @@ try{
    await page.screenshot({path:`${out}/${name}-${width}.png`,fullPage:true});
   }
  }
- for(const [name,change] of [['inspection-unconfirmed',row=>Object.assign(row,unconfirmed)],['port-only',row=>Object.assign(row,ports)],['hospital-review',row=>Object.assign(row,hospital)],['recognized-industry',row=>{row.assessment.company.industry='訪問介護';row.result.analysis={format:'industry-classification-v2',industry:'訪問介護',industryGroup:'介護・福祉'};}],['vendor-available',row=>{Object.assign(row,green);}],['standard',()=>{}],['partial',row=>{row.result.coverage=false;row.result.good=[];row.result.completion={status:'partial'};}],['hearing',row=>{row.assessment.mode='hearing';}],['exposed',row=>{row.result.issues=[{id:'fixture-config',category:'公開ファイル',title:'検証用の公開ファイル',evidence:'架空の検出根拠',level:'high'}];}]]){
+ const fileCandidate=structuredClone(green);fileCandidate.result.extendedChecks={inspection:{status:'completed',items:[{key:'/.env',status:'要確認'}]}};fileCandidate.result.issues=[{id:'exposure-fixture',category:'公開ファイル',level:'medium',confidence:'可能性あり',title:'公開ファイルの候補があります',evidence:'HEADの応答だけの架空データです。公開は未確定です。'}];
+ await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8"><style>body{margin:0}${customerReportCss}${scopeReportCss}</style>${customerReportHtml(fileCandidate)}</html>`);
+ assert.ok((await page.locator('.cr-scope-area').first().innerText()).includes('公開候補あり'));
+ assert.equal(await page.locator('.cr-label').innerText(),'安心');
+ const anchorSource=await readFile(new URL('../lib/finding-anchor.mjs',import.meta.url),'utf8');
+ const specialId='odd /#%"&';
+ for(const version of [3,4]){
+  const linked=structuredClone(hospital);linked.assessment.companyHearingVersion=version;linked.assessment.systemHearingVersion=version;
+  linked.result.issues.push({id:specialId,title:'記号を含む指摘',level:'info',evidence:'encoded anchor fixture'});
+  await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8"><style>body{margin:0}${customerReportCss}${scopeReportCss}</style>${customerReportHtml(linked)}</html>`);
+  await page.evaluate(hash=>history.replaceState(null,'',hash),issueAnchorFragment('legacy-tls'));
+  await page.addScriptTag({type:'module',content:anchorSource+'\nwindow.stopFindingNavigation=installFindingNavigation(window,document);'});
+  await page.waitForFunction(()=>document.activeElement?.id==='issue-legacy-tls');
+  assert.equal(await page.locator('#issue-legacy-tls').isVisible(),true);
+  await page.waitForFunction(()=>{const target=document.getElementById('issue-legacy-tls');const box=target?.getBoundingClientRect();return box&&box.top>=0&&box.bottom<=innerHeight;});
+  await page.evaluate(hash=>{location.hash=hash;},issueAnchorFragment(specialId));
+  await page.waitForFunction(id=>document.activeElement?.id===`issue-${id}`,specialId);
+  assert.equal(await page.evaluate(id=>document.getElementById(`issue-${id}`)?.closest('details')?.open,specialId),true);
+  await page.evaluate(()=>{location.hash='#issue-%';});await page.waitForTimeout(50);
+  await page.evaluate(()=>window.stopFindingNavigation());
+  await page.screenshot({path:`${out}/finding-link-v${version}.png`,fullPage:true});
+ }
+ const companyRows=[structuredClone(scan),structuredClone(green)];companyRows[0].assessment.system={name:'管理面の課題あり'};companyRows[1].assessment.system={name:'補足確認のみ'};
+ await writeFile(`${out}/company-overview.html`,reportDocumentHtml(scan,{companyScans:companyRows}));await writeFile(`${out}/company-overview.pdf`,await generatePdf(scan,{companyScans:companyRows}));
+ for(const [name,change] of [['file-candidate',row=>Object.assign(row,fileCandidate)],['inspection-unconfirmed',row=>Object.assign(row,unconfirmed)],['port-only',row=>Object.assign(row,ports)],['hospital-review',row=>Object.assign(row,hospital)],['recognized-industry',row=>{row.assessment.company.industry='訪問介護';row.result.analysis={format:'industry-classification-v2',industry:'訪問介護',industryGroup:'介護・福祉'};}],['vendor-available',row=>{Object.assign(row,green);}],['standard',()=>{}],['partial',row=>{row.result.coverage=false;row.result.good=[];row.result.completion={status:'partial'};}],['hearing',row=>{row.assessment.mode='hearing';}],['exposed',row=>{row.result.issues=[{id:'fixture-config',category:'公開ファイル',confidence:'確定',title:'検証用の公開ファイル',evidence:'架空の検出根拠',level:'high'}];}]]){
   const row=structuredClone(scan);change(row);await writeFile(`${out}/${name}.html`,reportDocumentHtml(row));
   const pdf=await generatePdf(row);assert.equal(pdf.subarray(0,4).toString(),'%PDF');await writeFile(`${out}/${name}.pdf`,pdf);
  }
- assert.deepEqual(errors,[]);console.log('PASS: required fields, exclusive choices, no contacts, 11 map items, 11 answers, 4 widths without overflow, 9 PDFs, unknown inspection/port separation and three-action regressions, hospital TLS/score/medical regressions, SVG status icons, revised copy, colored areas/badges, PDF-only sharing and sample screenshot. All API calls mocked.');
+ assert.deepEqual(errors,[]);console.log('PASS: required fields, exclusive choices, no contacts, 11 map items, 11 answers, 4 widths without overflow, 11 PDFs, company problem counts and modern/legacy finding navigation, file confidence, unknown inspection/port separation and three-action regressions, hospital TLS/score/medical regressions, SVG status icons, revised copy, colored areas/badges, PDF-only sharing and sample screenshot. All API calls mocked.');
 }finally{await browser.close();}

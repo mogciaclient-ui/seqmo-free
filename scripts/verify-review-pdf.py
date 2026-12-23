@@ -4,7 +4,7 @@ import sys
 import pdfplumber
 
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('.data/scope-validation')
-names = ['standard', 'partial', 'hearing', 'exposed', 'recognized-industry', 'vendor-available', 'hospital-review', 'inspection-unconfirmed', 'port-only']
+names = ['standard', 'partial', 'hearing', 'exposed', 'recognized-industry', 'vendor-available', 'hospital-review', 'inspection-unconfirmed', 'port-only', 'file-candidate', 'company-overview']
 for name in names:
     with pdfplumber.open(root / f'{name}.pdf') as document:
         texts = [page.extract_text() or '' for page in document.pages]
@@ -17,6 +17,11 @@ for name in names:
             assert removed not in text, (name, removed)
         # A final page must contain substantive content as well as the footer.
         assert len(texts[-1]) > 180, (name, 'orphaned footer')
+        if name == 'company-overview':
+            assert '企業全体の診断概要' in texts[0]
+            assert '優先項目 6件' in texts[0] and '優先項目 0件' in texts[0]
+        if name == 'file-candidate':
+            assert '公開候補あり' in text and '\n安心\n' in texts[0] and '\n要対応\n' not in texts[0]
         if name == 'inspection-unconfirmed':
             assert '公開候補あり' in text and '確認した範囲で公開なし' not in text
         if name == 'port-only':
